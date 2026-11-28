@@ -83,6 +83,11 @@ class Product extends Model implements HasMedia, PageSubject
     protected static function booted(): void
     {
         static::creating(function (Product $product) {
+            // A bonus is part of the number from the first day (PLAN §75).
+            if ((int) $product->popularity_bonus !== 0) {
+                $product->popularity = (int) $product->popularity + (int) $product->popularity_bonus;
+            }
+
             if (trim((string) $product->sku) === '') {
                 $product->sku = self::SKU_PENDING.\Illuminate\Support\Str::upper(\Illuminate\Support\Str::random(12));
             }
@@ -94,6 +99,17 @@ class Product extends Model implements HasMedia, PageSubject
         // currency moving with its rate is a recomputation, written past the
         // model, and nobody's decision to announce.
         static::updated(function (Product $product) {
+            // The shop's push moves the number by the difference — never by
+            // writing the number itself, which visitors move while the form
+            // sits open — and past the model, like every popularity write.
+            if ($product->wasChanged('popularity_bonus')) {
+                $by = (int) $product->popularity_bonus - (int) $product->getOriginal('popularity_bonus');
+                \Illuminate\Support\Facades\DB::table('m_catalog_products')->where('id', $product->id)
+                    ->update(['popularity' => \Illuminate\Support\Facades\DB::raw('popularity + '.$by)]);
+                $product->popularity = (int) $product->popularity + $by;
+                $product->syncOriginalAttribute('popularity');
+            }
+
             if ($product->wasChanged('price')) {
                 hook_action('catalog.product.price_changed', [
                     'product' => $product,
@@ -583,6 +599,8 @@ class Product extends Model implements HasMedia, PageSubject
             'views_count' => 'int',
             'sales_count' => 'int',
             'popularity' => 'int',
+            'popularity_bonus' => 'int',
+            'popularity_index' => 'int',
             // Derived by Pricing\PriceHistory; never typed, never copied.
             'prior_lowest_price' => 'int',
             // Grams and millimetres, nullable: null is "never measured", which

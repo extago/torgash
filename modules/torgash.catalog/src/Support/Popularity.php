@@ -22,8 +22,12 @@ use Torgash\Catalog\Models\Product;
  * `sales_count` still counts units beside it, unchanged, because the labels
  * read it and moving that goalpost would silently re-draw every "Hit" badge.
  * Nothing is taken back on a cancellation or a return — the same choice
- * WooCommerce makes with `total_sales`, and a decrement is a feature of its
- * own if the shop ever wants it.
+ * WooCommerce makes with `total_sales`; the owner confirmed it is not wanted
+ * (PLAN §75).
+ *
+ * In a mode that reads history (`PopularityHistory`) each event is also added
+ * to the product's row for today — the column still moves at once, the night
+ * recounts it by the mode.
  *
  * Written with a plain query rather than `$product->increment()` so the
  * product's `updated_at` does not move: somebody looking at a page is not an
@@ -67,11 +71,26 @@ class Popularity
         $points = (int) setting('torgash.catalog', 'popularity_view_points', 1);
         $counts = ['views_count' => 1];
 
-        if ($points > 0 && ! $this->isBot($request)) {
+        $person = ! $this->isBot($request);
+
+        if ($points > 0 && $person) {
             $counts['popularity'] = $points;
         }
 
-        defer(fn () => DB::table('m_catalog_products')->where('id', $id)->incrementEach($counts));
+        // The day's history only for a person: it is what "looked at but not
+        // bought" will be read from, and a crawler's visits say nothing about
+        // that. Asked now, written later, like the counters.
+        $history = $person && app(PopularityHistory::class)->recording()
+            ? [$id => ['views' => 1, 'points' => max(0, $points)]]
+            : [];
+
+        defer(function () use ($id, $counts, $history) {
+            DB::table('m_catalog_products')->where('id', $id)->incrementEach($counts);
+
+            if ($history !== []) {
+                app(PopularityHistory::class)->record($history);
+            }
+        });
     }
 
     /**
@@ -86,21 +105,27 @@ class Popularity
      */
     public function ordered(iterable $items): void
     {
-        $points = (int) setting('torgash.catalog', 'popularity_order_points', 10);
-
-        if ($points <= 0) {
-            return;
-        }
-
-        $ids = [];
+        $points = max(0, (int) setting('torgash.catalog', 'popularity_order_points', 10));
+        $units = [];
 
         foreach ($items as $item) {
             if ($id = (int) ($item['product_id'] ?? 0)) {
-                $ids[] = $id;
+                $units[$id] = ($units[$id] ?? 0) + max(1, (int) ($item['qty'] ?? 1));
             }
         }
 
-        $this->award(array_values(array_unique($ids)), $points);
+        if ($points > 0) {
+            $this->award(array_keys($units), $points);
+        }
+
+        // Recorded at 0 points too: the history also answers "how many
+        // orders", which does not depend on what an order is worth.
+        if ($units !== [] && app(PopularityHistory::class)->recording()) {
+            app(PopularityHistory::class)->record(array_map(
+                fn (int $qty) => ['orders' => 1, 'units' => $qty, 'points' => $points],
+                $units,
+            ));
+        }
     }
 
     /** @param list<int> $productIds */

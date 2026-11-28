@@ -145,7 +145,7 @@ class VariationMaker
             'image_url', 'share_image',
             // Its own, nobody else's.
             'sku', 'slug', 'external_id', 'meta_title', 'meta_description', 'h1', 'canonical_url',
-            'views_count', 'sales_count', 'popularity',
+            'views_count', 'sales_count', 'popularity', 'popularity_bonus', 'popularity_index',
         ]);
 
         $product->name = $name;

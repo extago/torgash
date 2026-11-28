@@ -145,7 +145,14 @@
                 {{-- PLAN §45.8: what the update server offers. Installing runs in the
                      background — backup, maintenance, swap, migrations — and puts
                      the previous version back by itself when anything fails. --}}
-                <section id="updates" class="scroll-mt-20 card bg-base-100 border border-base-300">
+                {{-- While an install runs the section asks for itself every few
+                     seconds; the answer that no longer runs has no trigger, so
+                     the asking stops on its own. While the shop is in
+                     maintenance the answer is a 503, which htmx does not swap:
+                     the last step stays on screen until the shop is back. --}}
+                <section id="updates" class="scroll-mt-20 card bg-base-100 border border-base-300"
+                         @if ($updates['running']) hx-get="{{ route('admin.system') }}" hx-trigger="every 3s"
+                         hx-select="#updates" hx-swap="outerHTML" @endif>
                     <div class="card-body gap-3">
                         <div class="flex items-center justify-between gap-2">
                             <h3 class="font-semibold flex items-center gap-2"><x-icon name="refresh-cw" size="sm" /> {{ __('Updates') }}</h3>
@@ -154,6 +161,21 @@
                                 <button class="btn btn-sm" @disabled($updates['running'])>{{ __('Check for updates') }}</button>
                             </form>
                         </div>
+
+                        @php $updateTask = $updates['task']; @endphp
+                        @if ($updates['running'])
+                            <div class="alert text-sm items-start">
+                                <span class="loading loading-spinner loading-sm"></span>
+                                <div>
+                                    <div class="font-medium">{{ $updateTask?->messageText() ?: __('Waiting for a queue worker') }}</div>
+                                    <div class="text-xs opacity-70">{{ __('The update is running: a backup, then a minute or two of maintenance. This part of the page refreshes by itself — no need to reload.') }}</div>
+                                </div>
+                            </div>
+                        @elseif ($updateTask?->status === \App\Models\BackgroundTask::DONE)
+                            <div class="alert alert-success text-sm"><x-icon name="circle-check" size="sm" /> {{ $updateTask->messageText() }}</div>
+                        @elseif ($updateTask?->status === \App\Models\BackgroundTask::FAILED)
+                            <div class="alert alert-error text-sm"><x-icon name="triangle-alert" size="sm" /> {{ $updateTask->error }}</div>
+                        @endif
 
                         @if ($updates['offer'])
                             <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">

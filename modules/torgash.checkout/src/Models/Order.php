@@ -509,17 +509,27 @@ class Order extends Model
         return hook_filter('checkout.order.shipping_method_name', $this->shipping_method_name, ['order' => $this]);
     }
 
-    /** @var array<int, mixed>|null product id => its name translations, for itemLabel() */
-    protected ?array $productNames = null;
+    /** @var array<int, \Torgash\Catalog\Models\Product>|null the lines' products still in the catalogue, by id */
+    protected ?array $lineProducts = null;
 
     /** A line's name in the reader's language, on the same terms as sameWordsFor(). */
     public function itemLabel(array $item): string
     {
-        $this->productNames ??= \Torgash\Catalog\Models\Product::query()
-            ->whereIn('id', collect($this->items ?? [])->pluck('product_id')->filter()->unique()->all())
-            ->get(['id', 'name'])->mapWithKeys(fn ($product) => [$product->id => $product->name])->all();
+        return (string) self::sameWordsFor($item['name'] ?? '', $this->itemProduct($item)?->name);
+    }
 
-        return (string) self::sameWordsFor($item['name'] ?? '', $this->productNames[$item['product_id'] ?? 0] ?? null);
+    /**
+     * The catalogue's product a line was bought as — so the order screen can
+     * link to it — or null once it has been deleted. One query for the whole
+     * order: the screen asks once per line.
+     */
+    public function itemProduct(array $item): ?\Torgash\Catalog\Models\Product
+    {
+        $this->lineProducts ??= \Torgash\Catalog\Models\Product::query()
+            ->whereIn('id', collect($this->items ?? [])->pluck('product_id')->filter()->unique()->all())
+            ->get(['id', 'name', 'slug'])->keyBy('id')->all();
+
+        return $this->lineProducts[$item['product_id'] ?? 0] ?? null;
     }
 
     /**

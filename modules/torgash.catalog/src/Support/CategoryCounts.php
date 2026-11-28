@@ -16,6 +16,10 @@ use Torgash\Catalog\Models\Product;
  * and a category counts its whole subtree, like the listing it links to —
  * DISTINCT, because a product filed in two leaves of one branch is one
  * product. One query, however many categories.
+ *
+ * And CARDS, not rows: where a characteristic is chosen on the card
+ * (VariationCards), the sizes of one colour are one card in the grid, so they
+ * are one in the number too — a "12" over a grid of four is a promise broken.
  */
 class CategoryCounts
 {
@@ -31,6 +35,8 @@ class CategoryCounts
             return [];
         }
 
+        $cards = app(VariationCards::class)->inUse();
+
         return DB::query()
             ->fromRaw('unnest(?::bigint[], ?::bigint[]) as nav(owner, member)', [
                 '{'.implode(',', $owners).'}',
@@ -38,11 +44,22 @@ class CategoryCounts
             ])
             ->join('m_catalog_category_product as cp', 'cp.category_id', '=', 'nav.member')
             ->whereIn('cp.product_id', Product::listed()->select('m_catalog_products.id')->toBase())
+            ->when($cards, fn ($query) => $query->join('m_catalog_products as card', 'card.id', '=', 'cp.product_id'))
             ->groupBy('nav.owner')
-            ->selectRaw('nav.owner, count(distinct cp.product_id) as n')
+            ->selectRaw('nav.owner, count(distinct '.($cards ? VariationCards::keySql('card') : 'cp.product_id').') as n')
             ->pluck('n', 'owner')
             ->map(fn ($n) => (int) $n)
             ->all();
+    }
+
+    /** How many cards the visitor is shown in the whole catalogue — the "All products" row. */
+    public function all(): int
+    {
+        if (! app(VariationCards::class)->inUse()) {
+            return Product::listed()->count();
+        }
+
+        return (int) Product::listed()->toBase()->selectRaw('count(distinct '.VariationCards::keySql().') as n')->value('n');
     }
 
     /**

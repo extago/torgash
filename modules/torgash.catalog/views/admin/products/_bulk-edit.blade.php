@@ -117,6 +117,19 @@
                 <p class="text-xs opacity-60">{{ __('Stock that warehouses count is not changed here — it moves with the warehouses\' own numbers.') }}</p>
             </section>
 
+            <section class="flex flex-col gap-3" x-data="{ bonusMode: '' }">
+                <h4 class="font-semibold">{{ __('Popularity bonus') }}</h4>
+                <div class="join">
+                    <select name="popularity_bonus_mode" x-model="bonusMode" class="select select-sm join-item w-48">
+                        <option value="">{{ __('Leave as it is') }}</option>
+                        <option value="set">{{ __('Set to') }}</option>
+                        <option value="add">{{ __('Change by amount') }}</option>
+                    </select>
+                    <input type="number" step="1" name="popularity_bonus_value" :disabled="!bonusMode" class="input input-sm join-item w-32" placeholder="100">
+                </div>
+                <p class="text-xs opacity-60">{{ __('Added to what visitors earned and never recounted: a plus puts products higher, a minus lower, 0 removes the push.') }}</p>
+            </section>
+
             <section class="flex flex-col gap-3">
                 <h4 class="font-semibold">{{ __('Categories') }}</h4>
                 <div class="grid sm:grid-cols-2 gap-4">

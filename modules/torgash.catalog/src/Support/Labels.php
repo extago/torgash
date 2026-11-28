@@ -39,6 +39,15 @@ class Labels
     }
 
     /**
+     * Does a label count orders over a period (PLAN §75)? Then the popularity
+     * history is written even under "all time" — the label reads its days.
+     */
+    public function askHistory(): bool
+    {
+        return $this->active()->contains(fn (Label $label) => $label->countsOrders());
+    }
+
+    /**
      * Which of $ids each rule-bearing label matches — asking the database
      * only about products this request has not asked about yet, and about
      * all the labels at once. A home page draws the same products in several

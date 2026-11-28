@@ -1,0 +1,39 @@
+{
+    "id": "torgash.product-stats",
+    "name": "Product statistics",
+    "version": "1.0.0",
+    "icon": "chart-line",
+    "section": "sales",
+    "description": "Views and orders of every product by day: a chart on the product's card, and reports of what is selling more, less, is looked at but not bought, or has stopped selling. Reads the popularity history and keeps it written while it is installed; the storefront is not touched. Traffic sources and funnels are left to Metrika and Analytics.",
+    "provider": "Torgash\\ProductStats\\ProductStatsServiceProvider",
+    "autoload": {
+        "Torgash\\ProductStats\\": "src/"
+    },
+    "requires": {
+        "core": ">=0.1",
+        "modules": [
+            "torgash.catalog"
+        ]
+    },
+    "settings": [],
+    "permissions": [
+        {
+            "name": "product-stats.view",
+            "label": "See product statistics"
+        }
+    ],
+    "admin_menu": [
+        {
+            "label": "Product statistics",
+            "url": "/admin/product-stats",
+            "group": "sales",
+            "icon": "chart-line",
+            "position": 62,
+            "can": "product-stats.view",
+            "keywords": {
+                "en": "analytics views orders conversion rising falling best sellers",
+                "ru": "аналитика просмотры заказы конверсия растут падают продажи"
+            }
+        }
+    ]
+}

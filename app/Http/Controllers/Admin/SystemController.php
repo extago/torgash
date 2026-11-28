@@ -43,6 +43,10 @@ class SystemController extends Controller
                 // Every version that installing the offer brings, for its notes.
                 'offered' => app(\App\Core\Updates\UpdateServer::class)->offered(),
                 'running' => $this->running('Install an update'),
+                // The last install of the past hour: its step while it runs,
+                // how it ended once it has.
+                'task' => BackgroundTask::query()->where('name', 'Install an update')
+                    ->where('created_at', '>', now()->subHour())->latest('id')->first(),
                 'address' => (string) setting(CoreSettings::ID, \App\Core\Updates\UpdateServer::ADDRESS),
                 'default' => app(\App\Core\Updates\UpdateServer::class)->defaultUrl(),
                 'url' => app(\App\Core\Updates\UpdateServer::class)->url(),

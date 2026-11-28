@@ -152,7 +152,7 @@ class CategoryNav
         );
 
         if (collect($rows)->contains(fn ($row) => $row['category'] === null)) {
-            $counts[0] = Product::listed()->count();
+            $counts[0] = app(CategoryCounts::class)->all();
         }
 
         return $counts;

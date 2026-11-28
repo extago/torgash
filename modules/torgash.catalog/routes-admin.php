@@ -32,6 +32,7 @@ Route::resource('feature-groups', FeatureGroupsController::class)->except(['show
 // The product form's characteristics beyond its own set (PLAN §63.9).
 Route::get('products/features/search', [ProductsController::class, 'featureSearch'])->name('products.features.search');
 Route::get('products/features/field', [ProductsController::class, 'featureField'])->name('products.features.field');
+Route::post('products/{product}/popularity/clear', [ProductsController::class, 'clearPopularity'])->name('products.popularity.clear');
 Route::post('products/{product}/duplicate', [ProductsController::class, 'duplicate'])->name('products.duplicate');
 Route::post('products/{product}/variations', [ProductsController::class, 'addVariations'])->name('products.variations.add');
 // List-screen actions (HTMX row swaps + the bulk bar). Declared before the
