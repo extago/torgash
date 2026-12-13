@@ -26,6 +26,7 @@ use Torgash\Catalog\Pricing\Prices;
 use Torgash\Catalog\Stock\AvailabilityStatuses;
 use Torgash\Catalog\Support\Assortment;
 use Torgash\Catalog\Support\BulkEdit;
+use Torgash\Catalog\Support\PopularityHistory;
 use Torgash\Catalog\Support\CategoryTree;
 use Torgash\Catalog\Support\ShortDescription;
 use Torgash\Catalog\Support\Slugs;
@@ -228,7 +229,7 @@ class ProductsController extends Controller
         $availability = array_keys(app(AvailabilityStatuses::class)->all());
 
         $validated = $request->validate([
-            'action' => ['required', Rule::in([...Product::STATUSES, 'trash', 'duplicate', 'edit'])],
+            'action' => ['required', Rule::in([...Product::STATUSES, 'trash', 'duplicate', 'edit', 'popularity_clear'])],
             'scope' => ['nullable', Rule::in(['ids', 'found'])],
             'ids' => 'required_unless:scope,found|array',
             'ids.*' => 'integer',
@@ -239,6 +240,8 @@ class ProductsController extends Controller
             'round' => ['nullable', Rule::in(BulkEdit::ROUNDING)],
             'stock_mode' => ['nullable', Rule::in(['set', 'add'])],
             'stock_value' => 'required_with:stock_mode|nullable|integer',
+            'popularity_bonus_mode' => ['nullable', Rule::in(['set', 'add'])],
+            'popularity_bonus_value' => 'required_with:popularity_bonus_mode|nullable|integer|between:-1000000000,1000000000',
             'availability_status' => ['nullable', Rule::in($availability)],
             'categories_add' => 'array', 'categories_add.*' => 'integer',
             'categories_remove' => 'array', 'categories_remove.*' => 'integer',
@@ -263,6 +266,14 @@ class ProductsController extends Controller
             $query->get()->each(fn (Product $product) => $this->copyOf($product));
 
             return redirect()->back()->with('status', trans_choice(':count product duplicated; the copies are disabled.|:count products duplicated; the copies are disabled.', $total, ['count' => $total]));
+        }
+
+        if ($action === 'popularity_clear') {
+            abort_unless($request->user()?->can('catalog.popularity.reset'), 403);
+            $history = app(PopularityHistory::class);
+            $query->chunkById(200, fn ($products) => $history->clear($products));
+
+            return redirect()->back()->with('status', trans_choice(':count product: popularity cleared.|:count products: popularity cleared.', $total, ['count' => $total]));
         }
 
         if ($action === 'trash') {
@@ -318,6 +329,7 @@ class ProductsController extends Controller
             'list_price' => $number('list_price'),
             'round' => (int) ($validated['round'] ?? 0),
             'stock' => $number('stock'),
+            'popularity_bonus' => $number('popularity_bonus'),
             'availability_status' => $validated['availability_status'] ?? null,
             'categories_add' => $validated['categories_add'] ?? [],
             'categories_remove' => $validated['categories_remove'] ?? [],
@@ -847,7 +859,9 @@ class ProductsController extends Controller
             // touching Views/Sales (the labels read those), the date because
             // "Newest first" sorts by it and an imported catalogue would
             // otherwise be entirely new.
-            'popularity' => 'nullable|integer|min:0',
+            // Popularity itself is the visitors' (and the night's recount,
+            // PLAN §75); the shop pushes it with the bonus beside it.
+            'popularity_bonus' => 'nullable|integer|between:-1000000000,1000000000',
             'views_count' => 'nullable|integer|min:0',
             'sales_count' => 'nullable|integer|min:0',
             'created_at' => 'nullable|date',
@@ -928,7 +942,7 @@ class ProductsController extends Controller
         // Absent stays absent: a form built before these fields existed (a
         // test, a script, the API) must leave the counters where they are
         // rather than resetting them to zero.
-        foreach (['popularity', 'views_count', 'sales_count'] as $counter) {
+        foreach (['popularity_bonus', 'views_count', 'sales_count'] as $counter) {
             if (array_key_exists($counter, $validated) && $validated[$counter] !== null) {
                 $data[$counter] = (int) $validated[$counter];
             }
@@ -987,7 +1001,20 @@ class ProductsController extends Controller
     }
 
     /** What moves on its own between loading the form and saving it — see above. */
-    public const LIVE_NUMBERS = ['stock', 'popularity', 'views_count', 'sales_count'];
+    public const LIVE_NUMBERS = ['stock', 'views_count', 'sales_count'];
+
+    /**
+     * "Clear popularity": the history of this product goes and its number is
+     * the bonus alone (PLAN §75) — for points earned by mistake.
+     */
+    public function clearPopularity(Request $request, Product $product)
+    {
+        abort_unless($request->user()?->can('catalog.popularity.reset'), 403);
+
+        app(PopularityHistory::class)->clear([$product]);
+
+        return back()->with('status', __('Popularity cleared.'));
+    }
 
     /**
      * Queries the table directly rather than the model, so trashed rows — which

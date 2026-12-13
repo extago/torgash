@@ -11,7 +11,8 @@ use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
 use Torgash\Banners\Fields;
-use Torgash\Media\Gallery;
+use Torgash\Banners\Pictures;
+use Torgash\Media\KeepsEdges;
 
 /**
  * One banner (PLAN §51): the values of its template's fields — words,
@@ -19,7 +20,7 @@ use Torgash\Media\Gallery;
  * display rules decide whether it is shown; the sliders it stands in decide
  * where; its template decides how it looks.
  */
-class Banner extends Model implements HasMedia
+class Banner extends Model implements HasMedia, KeepsEdges
 {
     use InteractsWithMedia;
 
@@ -56,7 +57,8 @@ class Banner extends Model implements HasMedia
             return;
         }
 
-        Gallery::conversions($this, $media);
+        // Its own copies, not the product photos' square thumbnails.
+        Pictures::conversions($this, $media);
     }
 
     public function template(): BelongsTo
@@ -98,7 +100,7 @@ class Banner extends Model implements HasMedia
     {
         $media = $this->media->first(fn (Media $media) => str_starts_with($media->collection_name, 'f_') && ! str_starts_with((string) $media->mime_type, 'video/'));
 
-        return $media ? Gallery::thumbUrl($media, 200) : null;
+        return $media ? Pictures::url($media, 200) : null;
     }
 
     /** A picture field's address, for the admin's form. */
@@ -106,6 +108,6 @@ class Banner extends Model implements HasMedia
     {
         $media = $this->getFirstMedia(Fields::collection($key));
 
-        return $media ? Gallery::thumbUrl($media, $minWidth) : null;
+        return $media ? Pictures::url($media, $minWidth) : null;
     }
 }

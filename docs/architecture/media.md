@@ -16,6 +16,10 @@ WebP and limits are the media module's settings. A model with a gallery calls
 `Gallery::conversions($this)` from `registerMediaConversions()`. After changing
 thumbnail settings, run the "Rebuild all thumbnails" action in its settings
 (or `php.exe artisan media-library:regenerate --force`).
+A model whose pictures are drawn edge to edge (a banner) implements
+`Torgash\Media\KeepsEdges`, and `ImageProcessor` never trims its originals;
+a model may also register conversions of its own instead of the gallery's
+(`Torgash\Banners\Pictures`) — named anything but `thumb-WxH`.
 
 **A picture INSIDE a text is a second media collection, not a gallery photo.**
 `Torgash\Media\Content::COLLECTION` (`content`), declared per model with

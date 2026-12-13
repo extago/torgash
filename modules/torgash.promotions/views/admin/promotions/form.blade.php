@@ -117,6 +117,16 @@
               catalogOperators: {{ \Illuminate\Support\Js::from($catalogOperators) }},
               cartOperators: {{ \Illuminate\Support\Js::from($cartOperators) }},
               features: {{ \Illuminate\Support\Js::from($featureOptions) }},
+              // What the tiers' pickers (_picker) choose from. Products are
+              // asked of productSource as the admin types; productLabels
+              // names the chosen ones and learns each one picked.
+              pickerChoices: {
+                  category: {{ \Illuminate\Support\Js::from($categoryOptions) }},
+                  usergroup: {{ \Illuminate\Support\Js::from($groupOptions) }},
+                  payment: {{ \Illuminate\Support\Js::from($paymentMethodOptions) }},
+              },
+              productLabels: {{ \Illuminate\Support\Js::from((object) $productLabels) }},
+              productSource: {{ \Illuminate\Support\Js::from(route('admin.promotions.products')) }},
               labels() { return this.zone === 'catalog' ? this.catalogLabels : this.cartLabels; },
               operators() { return this.zone === 'catalog' ? this.catalogOperators : this.cartOperators; },
               firstKind() { return Object.keys(this.labels())[0]; },
@@ -141,7 +151,8 @@
                   [this.tiers[index], this.tiers[to]] = [this.tiers[to], this.tiers[index]];
               },
               addRule(tier) { const k = this.firstKind(); tier.rules.push({ kind: k, operator: Object.keys(this.operators()[k])[0], ids: [], feature_id: '', value: '' }); },
-              onKindChange(row) { row.operator = Object.keys(this.operators()[row.kind])[0]; },
+              // The ids go with the kind: category 5 is not customer group 5.
+              onKindChange(row) { row.operator = Object.keys(this.operators()[row.kind])[0]; row.ids = []; },
               valuesFor(featureId) { const f = this.features.find(f => String(f.id) === String(featureId)); return f ? f.values : []; },
           }">
         @csrf
@@ -665,7 +676,7 @@
                                 <fieldset class="fieldset p-0 w-52">
                                     <legend class="fieldset-legend">{{ __('Only off (optional)') }}</legend>
                                     <select class="select select-bordered w-full" form="promotion-form"
-                                            :name="`tiers[${ti}][discount_scope_type]`" x-model="tier.discount_scope_type">
+                                            :name="`tiers[${ti}][discount_scope_type]`" x-model="tier.discount_scope_type" @change="tier.discount_scope_ids = []">
                                         <option value="">{{ __('The whole subtotal') }}</option>
                                         <option value="product">{{ __('Specific products') }}</option>
                                         <option value="category">{{ __('Specific categories') }}</option>
@@ -687,15 +698,13 @@
                             </template>
 
                             <template x-if="tier.discount_type === 'free_product'">
-                                <fieldset class="fieldset p-0 w-52">
+                                <fieldset class="fieldset p-0 w-72">
                                     <legend class="fieldset-legend">{{ __('Gift product (SKU)') }}</legend>
-                                    <select class="select select-bordered w-full" form="promotion-form"
-                                            :name="`tiers[${ti}][free_product_id]`" x-model="tier.free_product_id">
-                                        <option value="">—</option>
-                                        @foreach ($productOptions as $p)
-                                            <option value="{{ $p['id'] }}">{{ $p['label'] }}</option>
-                                        @endforeach
-                                    </select>
+                                    @include('torgash.promotions::admin.promotions._picker', [
+                                        'pickerKind' => 'product', 'pickerSingle' => true,
+                                        'pickerModel' => 'tier.free_product_id',
+                                        'pickerName' => '`tiers[${ti}][free_product_id]`',
+                                    ])
                                 </fieldset>
                             </template>
 
@@ -713,29 +722,30 @@
 
                         <template x-if="['product', 'category'].includes(tier.discount_scope_type) && adjusting.includes(tier.discount_type)">
                             <div class="pl-2 border-l-2 border-base-200">
-                                <fieldset class="fieldset p-0 w-full max-w-md">
+                                <fieldset class="fieldset p-0 w-full max-w-xl">
                                     <legend class="fieldset-legend" x-text="tier.discount_scope_type === 'category' ? '{{ __('Categories the discount applies to') }}' : '{{ __('Products the discount applies to') }}'"></legend>
-                                    <select multiple size="3" class="select select-bordered w-full h-auto" form="promotion-form"
-                                            :name="`tiers[${ti}][discount_scope_ids][]`" x-model="tier.discount_scope_ids">
-                                        <template x-if="tier.discount_scope_type === 'category'">
-                                            <template x-for="c in {{ \Illuminate\Support\Js::from($categoryOptions) }}" :key="c.id">
-                                                <option :value="c.id" x-text="c.label"></option>
-                                            </template>
-                                        </template>
-                                        <template x-if="tier.discount_scope_type === 'product'">
-                                            <template x-for="p in {{ \Illuminate\Support\Js::from($productOptions) }}" :key="p.id">
-                                                <option :value="p.id" x-text="p.label"></option>
-                                            </template>
-                                        </template>
-                                    </select>
+                                    {{-- One picker per kind, so switching the kind starts it afresh. --}}
+                                    <template x-if="tier.discount_scope_type === 'category'">
+                                        @include('torgash.promotions::admin.promotions._picker', [
+                                            'pickerKind' => 'category',
+                                            'pickerModel' => 'tier.discount_scope_ids',
+                                            'pickerName' => '`tiers[${ti}][discount_scope_ids][]`',
+                                        ])
+                                    </template>
+                                    <template x-if="tier.discount_scope_type === 'product'">
+                                        @include('torgash.promotions::admin.promotions._picker', [
+                                            'pickerKind' => 'product',
+                                            'pickerModel' => 'tier.discount_scope_ids',
+                                            'pickerName' => '`tiers[${ti}][discount_scope_ids][]`',
+                                        ])
+                                    </template>
                                 </fieldset>
                             </div>
                         </template>
 
                         <div class="pl-2 border-l-2 border-base-200 flex flex-col gap-2">
-                            {{-- Aligned at the TOP: a three-row category list beside
-                                 single-line selects would otherwise push those to its
-                                 foot and leave the space over them empty. --}}
+                            {{-- Aligned at the TOP: a picker's chips grow it downwards,
+                                 and the selects beside it stay level with its field. --}}
                             <template x-for="(row, ri) in tier.rules" :key="ri">
                                 <div class="flex flex-wrap gap-2 items-start">
                                     <fieldset class="fieldset p-0 w-40">
@@ -758,45 +768,49 @@
                                         </select>
                                     </fieldset>
 
-                                    <fieldset class="fieldset p-0 w-56" x-show="row.kind === 'category'" x-cloak>
-                                        <legend class="fieldset-legend">{{ __('Categories') }}</legend>
-                                        <select multiple size="3" class="select select-bordered w-full h-auto" form="promotion-form"
-                                                :name="`tiers[${ti}][rules][${ri}][ids][]`" x-model="row.ids">
-                                            @foreach ($categoryOptions as $c)
-                                                <option value="{{ $c['id'] }}">{{ $c['label'] }}</option>
-                                            @endforeach
-                                        </select>
-                                    </fieldset>
+                                    <template x-if="row.kind === 'category'">
+                                        <fieldset class="fieldset p-0 flex-1 min-w-64 max-w-xl">
+                                            <legend class="fieldset-legend">{{ __('Categories') }}</legend>
+                                            @include('torgash.promotions::admin.promotions._picker', [
+                                                'pickerKind' => 'category', 'pickerBranch' => true,
+                                                'pickerModel' => 'row.ids',
+                                                'pickerName' => '`tiers[${ti}][rules][${ri}][ids][]`',
+                                            ])
+                                        </fieldset>
+                                    </template>
 
-                                    <fieldset class="fieldset p-0 w-56" x-show="row.kind === 'product'" x-cloak>
-                                        <legend class="fieldset-legend">{{ __('Products (by SKU)') }}</legend>
-                                        <select multiple size="3" class="select select-bordered w-full h-auto" form="promotion-form"
-                                                :name="`tiers[${ti}][rules][${ri}][ids][]`" x-model="row.ids">
-                                            @foreach ($productOptions as $p)
-                                                <option value="{{ $p['id'] }}">{{ $p['label'] }}</option>
-                                            @endforeach
-                                        </select>
-                                    </fieldset>
+                                    <template x-if="row.kind === 'product'">
+                                        <fieldset class="fieldset p-0 flex-1 min-w-64 max-w-xl">
+                                            <legend class="fieldset-legend">{{ __('Products (by SKU)') }}</legend>
+                                            @include('torgash.promotions::admin.promotions._picker', [
+                                                'pickerKind' => 'product',
+                                                'pickerModel' => 'row.ids',
+                                                'pickerName' => '`tiers[${ti}][rules][${ri}][ids][]`',
+                                            ])
+                                        </fieldset>
+                                    </template>
 
-                                    <fieldset class="fieldset p-0 w-56" x-show="row.kind === 'usergroup'" x-cloak>
-                                        <legend class="fieldset-legend">{{ __('Groups') }}</legend>
-                                        <select multiple size="3" class="select select-bordered w-full h-auto" form="promotion-form"
-                                                :name="`tiers[${ti}][rules][${ri}][ids][]`" x-model="row.ids">
-                                            @foreach ($groupOptions as $g)
-                                                <option value="{{ $g['id'] }}">{{ $g['label'] }}</option>
-                                            @endforeach
-                                        </select>
-                                    </fieldset>
+                                    <template x-if="row.kind === 'usergroup'">
+                                        <fieldset class="fieldset p-0 flex-1 min-w-64 max-w-xl">
+                                            <legend class="fieldset-legend">{{ __('Groups') }}</legend>
+                                            @include('torgash.promotions::admin.promotions._picker', [
+                                                'pickerKind' => 'usergroup',
+                                                'pickerModel' => 'row.ids',
+                                                'pickerName' => '`tiers[${ti}][rules][${ri}][ids][]`',
+                                            ])
+                                        </fieldset>
+                                    </template>
 
-                                    <fieldset class="fieldset p-0 w-56" x-show="row.kind === 'payment'" x-cloak>
-                                        <legend class="fieldset-legend">{{ __('Payment methods') }}</legend>
-                                        <select multiple size="3" class="select select-bordered w-full h-auto" form="promotion-form"
-                                                :name="`tiers[${ti}][rules][${ri}][ids][]`" x-model="row.ids">
-                                            @foreach ($paymentMethodOptions as $m)
-                                                <option value="{{ $m['id'] }}">{{ $m['label'] }}</option>
-                                            @endforeach
-                                        </select>
-                                    </fieldset>
+                                    <template x-if="row.kind === 'payment'">
+                                        <fieldset class="fieldset p-0 flex-1 min-w-64 max-w-xl">
+                                            <legend class="fieldset-legend">{{ __('Payment methods') }}</legend>
+                                            @include('torgash.promotions::admin.promotions._picker', [
+                                                'pickerKind' => 'payment',
+                                                'pickerModel' => 'row.ids',
+                                                'pickerName' => '`tiers[${ti}][rules][${ri}][ids][]`',
+                                            ])
+                                        </fieldset>
+                                    </template>
 
                                     <fieldset class="fieldset p-0 w-44" x-show="row.kind === 'feature'" x-cloak>
                                         <legend class="fieldset-legend">{{ __('Feature') }}</legend>
@@ -861,3 +875,121 @@
         </form>
     @endif
 @endsection
+
+@push('scripts')
+    <script nonce="{{ csp_nonce() }}">
+        document.addEventListener('alpine:init', () => {
+            // A tier's chooser (_picker.blade.php). `value` is the row's own
+            // array of id strings (a string for `single`), bound through
+            // x-modelable; the lists it draws from are the form's.
+            Alpine.data('promoPicker', (config) => ({
+                kind: config.kind,
+                single: config.single,
+                branch: config.branch,
+                value: config.single ? '' : [],
+                search: '',
+                open: false,
+                cursor: 0,
+                found: [],
+                loading: false,
+                asked: 0,
+
+                init() {
+                    if (this.kind === 'product') {
+                        this.$watch('search', () => this.ask());
+                    }
+                    this.$watch('search', () => { this.cursor = 0; });
+                },
+
+                get ids() {
+                    if (this.single) return this.value ? [String(this.value)] : [];
+                    return (this.value || []).map(String);
+                },
+
+                get choices() {
+                    return this.kind === 'product' ? this.found : (this.pickerChoices[this.kind] || []);
+                },
+
+                // The whole tree while nothing is typed (indented, the chosen
+                // ones ticked in place); the matches — by name or by the path
+                // above — once something is.
+                get shown() {
+                    const q = this.search.trim().toLowerCase();
+                    if (this.kind === 'product' || !q) return this.choices;
+                    return this.choices.filter((o) => (o.label + ' ' + (o.path || '')).toLowerCase().includes(q));
+                },
+
+                chosen(id) { return this.ids.includes(String(id)); },
+
+                // Under a chosen category: already in, since a category is its branch.
+                covered(option) {
+                    return this.branch && !this.chosen(option.id) && (option.above || []).some((id) => this.chosen(id));
+                },
+
+                find(id) { return (this.pickerChoices[this.kind] || []).find((o) => String(o.id) === String(id)); },
+                labelOf(id) {
+                    if (this.kind === 'product') return this.productLabels[id] || ('#' + id);
+                    return this.find(id)?.label || ('#' + id);
+                },
+                pathOf(id) { return this.kind === 'category' ? (this.find(id)?.path || '') : ''; },
+                fullName(id) { return [this.pathOf(id), this.labelOf(id)].filter(Boolean).join(' › '); },
+
+                pick(index) {
+                    const option = this.shown[index];
+                    if (!option) return;
+                    const id = String(option.id);
+                    if (this.kind === 'product') this.productLabels[id] = option.label;
+
+                    if (this.single) {
+                        this.value = id;
+                        this.close();
+                        return;
+                    }
+                    // A click toggles and the list stays open, so several
+                    // neighbours in the tree are ticked in a row.
+                    this.value = this.chosen(id) ? this.ids.filter((x) => x !== id) : [...this.ids, id];
+                    if (this.search) { this.search = ''; this.$refs.field.focus(); }
+                },
+
+                remove(id) {
+                    this.value = this.single ? '' : this.ids.filter((x) => x !== String(id));
+                },
+
+                change() {
+                    this.value = '';
+                    this.$nextTick(() => { this.$refs.field.focus(); this.open = true; });
+                },
+
+                move(by) {
+                    this.open = true;
+                    const last = this.shown.length - 1;
+                    if (last < 0) return;
+                    this.cursor = Math.max(0, Math.min(last, this.cursor + by));
+                    this.$nextTick(() => this.$refs.list.querySelectorAll('li > button')[this.cursor]?.scrollIntoView({ block: 'nearest' }));
+                },
+
+                close() { this.open = false; this.search = ''; },
+
+                // Debounced, and only the latest answer counts: a slow reply
+                // to "sam" must not replace the one to "samsung".
+                ask() {
+                    clearTimeout(this.timer);
+                    const q = this.search.trim();
+                    if (q === '') { this.found = []; this.loading = false; return; }
+                    this.loading = true;
+                    this.timer = setTimeout(async () => {
+                        const ticket = ++this.asked;
+                        try {
+                            const response = await fetch(this.productSource + '?q=' + encodeURIComponent(q), { headers: { Accept: 'application/json' } });
+                            const answer = response.ok ? await response.json() : [];
+                            if (ticket === this.asked) this.found = answer;
+                        } finally {
+                            if (ticket === this.asked) this.loading = false;
+                        }
+                    }, 250);
+                },
+            }));
+        });
+    </script>
+@endpush
+

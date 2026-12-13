@@ -5,7 +5,6 @@ namespace Torgash\Banners;
 use Illuminate\Support\Facades\Blade;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\MediaCollections\Models\Media;
-use Torgash\Media\Gallery;
 
 /**
  * The fields of a template (PLAN §51): what a {token} in its HTML is. The
@@ -247,8 +246,8 @@ class Fields
     }
 
     /**
-     * A picture's address at the size a modifier asks for — `|small` a
-     * thumbnail, the default the largest generated size or the original — or
+     * A picture's address at the size a modifier asks for — `|small` the
+     * banner's 960 px copy, the default its 1920 px one (Pictures) — or
      * its own `|width` / `|height` for the <img>, so the page does not jump.
      *
      * @param  list<string>  $mods
@@ -261,7 +260,7 @@ class Fields
             return (string) ((int) $media->getCustomProperty(in_array('width', $mods, true) ? 'width' : 'height') ?: 'auto');
         }
 
-        return Gallery::thumbUrl($media, in_array('small', $mods, true) ? 400 : 1200);
+        return Pictures::url($media, in_array('small', $mods, true) ? 960 : 1920);
     }
 
     /**

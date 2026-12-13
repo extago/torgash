@@ -89,6 +89,11 @@ class BulkEdit
             }
         }
 
+        if (! empty($changes['popularity_bonus'])) {
+            $value = (int) $changes['popularity_bonus']['value'];
+            $data['popularity_bonus'] = $changes['popularity_bonus']['mode'] === 'add' ? (int) $product->popularity_bonus + $value : $value;
+        }
+
         foreach (['availability_status', 'status'] as $column) {
             if (! empty($changes[$column])) {
                 $data[$column] = $changes[$column];

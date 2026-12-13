@@ -370,12 +370,20 @@ export async function openLightbox({ items, index = 0, base, storefront = false,
         const lightbox = new PhotoSwipeLightbox({
             dataSource: items.map((item, i) => ({
                 src: item.url,
-                msrc: item.thumb,
+                // What shows while the picture arrives. Only a copy of the
+                // photo's own shape: a padded square thumbnail stretched to
+                // the photo's frame made the viewer jump once the photo came.
+                // A caller that knows says so (`placeholder`, null = none).
+                msrc: 'placeholder' in item ? (item.placeholder || undefined) : item.thumb,
                 width: sizes[i].width,
                 height: sizes[i].height,
                 alt: item.alt || '',
             })),
             pswpModule: loadCore,
+            // PhotoSwipe's own 333 ms read as a wait after a click (the
+            // owner, 2026-12-09): the window is there at once, a short fade.
+            showAnimationDuration: 180,
+            hideAnimationDuration: 150,
             bgOpacity: desktop ? 0.82 : 1,
             close: false,
             counter: false,

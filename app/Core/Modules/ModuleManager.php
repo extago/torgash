@@ -98,7 +98,18 @@ class ModuleManager
         return $this->all()[$id] ?? null;
     }
 
-    /** module_id => enabled, from DB. Empty when the table does not exist yet. */
+    /**
+     * module_id => enabled, from DB. Empty when the table does not exist yet.
+     *
+     * On an INSTALLED shop a failed read is an error, never "no modules": the
+     * answer is memoised for the life of the application, and under a
+     * persistent worker that is hours. A worker that booted while the
+     * database was not answering (the live shop, 2026-12-09) served every
+     * request after it with no module at all — the catalogue, the product
+     * page and every module's script were 404, one request in four, until
+     * the worker retired. Thrown at boot, it fails the boot instead, and
+     * FrankenPHP starts the worker again.
+     */
     public function statuses(): array
     {
         if ($this->statuses !== null) {
@@ -107,7 +118,9 @@ class ModuleManager
 
         try {
             $this->statuses = DB::table('modules')->pluck('enabled', 'module_id')->all();
-        } catch (Throwable) {
+        } catch (Throwable $e) {
+            \App\Core\Support\ReadFailure::tolerate($e);
+
             $this->statuses = [];
         }
 

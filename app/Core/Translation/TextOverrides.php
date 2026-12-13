@@ -37,9 +37,14 @@ class TextOverrides
             return Cache::rememberForever(self::CACHE.$locale, fn () => TextOverride::where('locale', $locale)
                 ->pluck('value', 'key')
                 ->all());
-        } catch (Throwable) {
+        } catch (Throwable $e) {
             // No table yet (the installer, the test schema being built), or
-            // no database at all: the files are all there is.
+            // no database at all before the install: the files are all there
+            // is. A database that did not answer on an installed shop is
+            // thrown — the translator keeps what it loaded for the worker's
+            // life, and the shop's own wording would be gone until it retired.
+            \App\Core\Support\ReadFailure::tolerate($e);
+
             return [];
         }
     }

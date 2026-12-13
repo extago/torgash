@@ -18,6 +18,9 @@ class InstallUpdate extends TrackedJob
     /** Where packages handed in by the owner wait (System → Install from a file, or put there by FTP). */
     public const INCOMING = 'app/update/incoming';
 
+    /** What Updater::apply() says that is worth a line on the System page. */
+    public const STEPS = ['Backing up the database', 'Unpacking and checking every file', 'Finishing on the new code'];
+
     /**
      * @param  string|null  $package  a package already on this server — uploaded or put into INCOMING —
      *                                for a shop that cannot reach the update server; null: the offered one
@@ -57,7 +60,14 @@ class InstallUpdate extends TrackedJob
             $this->message('Installing Torgash :version', ['version' => $offer['version']]);
         }
 
-        $done = (new Updater)->apply($zip);
+        // The Updater's own steps, on the task: the System page shows the one
+        // it is on, so a backup of several minutes does not look like a page
+        // that froze. Only the plain steps — the rest are console sentences.
+        $done = (new Updater)->apply($zip, function (string $step): void {
+            if (in_array($step, self::STEPS, true)) {
+                $this->message($step);
+            }
+        });
 
         // Installed: a handed-in package has done its work and is 30 MB.
         if ($this->package !== null) {

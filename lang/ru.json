@@ -2066,5 +2066,10 @@
     "Volume :n stored": "Том :n сохранён",
     "Sending volume :n of :count to :storage": "Том :n из :count отправляется в «:storage»",
     "Show in full": "Показать полностью",
-    "Collapse": "Свернуть"
+    "Collapse": "Свернуть",
+    "Backing up the database": "Делаю резервную копию базы",
+    "Unpacking and checking every file": "Распаковываю и проверяю каждый файл",
+    "Finishing on the new code": "Завершаю на новом коде: миграции и модули",
+    "Waiting for a queue worker": "Жду обработчик очереди",
+    "The update is running: a backup, then a minute or two of maintenance. This part of the page refreshes by itself — no need to reload.": "Идёт обновление: сначала резервная копия, потом минута-две техработ. Этот блок обновляется сам — перезагружать страницу не нужно."
 }

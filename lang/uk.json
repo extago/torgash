@@ -2066,5 +2066,10 @@
     "Volume :n stored": "Том :n збережено",
     "Sending volume :n of :count to :storage": "Том :n з :count надсилається в «:storage»",
     "Show in full": "Показати повністю",
-    "Collapse": "Згорнути"
+    "Collapse": "Згорнути",
+    "Backing up the database": "Роблю резервну копію бази",
+    "Unpacking and checking every file": "Розпаковую й перевіряю кожен файл",
+    "Finishing on the new code": "Завершую на новому коді: міграції та модулі",
+    "Waiting for a queue worker": "Чекаю обробник черги",
+    "The update is running: a backup, then a minute or two of maintenance. This part of the page refreshes by itself — no need to reload.": "Триває оновлення: спершу резервна копія, потім хвилина-дві техробіт. Цей блок оновлюється сам — перезавантажувати сторінку не потрібно."
 }

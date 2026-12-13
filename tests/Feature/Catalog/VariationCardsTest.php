@@ -9,6 +9,7 @@ use Torgash\Catalog\Models\Category;
 use Torgash\Catalog\Models\Feature;
 use Torgash\Catalog\Models\Product;
 use Torgash\Catalog\Models\ProductFeature;
+use Torgash\Catalog\Support\CategoryCounts;
 use Torgash\Catalog\Support\VariationCards;
 
 /**
@@ -103,6 +104,22 @@ class VariationCardsTest extends TestCase
 
         sort($cards);
         $this->assertSame(['vc-black-high-44-orthopedic', 'vc-black-low-44-orthopedic', 'vc-olive-high-44-orthopedic', 'vc-olive-low-44-orthopedic'], $cards);
+    }
+
+    public function test_a_category_counts_cards_not_sizes(): void
+    {
+        $parent = Category::create(['name' => ['en' => 'VC Shoes'], 'slug' => 'vc-shoes', 'enabled' => true]);
+        $this->category->update(['parent_id' => $parent->id]);
+        app()->forgetInstance(\Torgash\Catalog\Support\CategoryTree::class);
+
+        $counts = app(CategoryCounts::class)->of([$this->category, $parent]);
+
+        $this->assertSame(4, $counts[$this->category->id]);
+        $this->assertSame(4, $counts[$parent->id]);
+
+        Feature::where('variation_role', Feature::ROLE_CHOICE)->update(['variation_role' => Feature::ROLE_CARD]);
+
+        $this->assertSame(24, app(CategoryCounts::class)->of([$this->category])[$this->category->id]);
     }
 
     public function test_without_a_characteristic_chosen_on_the_card_nothing_collapses(): void

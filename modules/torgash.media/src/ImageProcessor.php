@@ -48,7 +48,7 @@ class ImageProcessor
         $mime = (string) ($file->getMimeType() ?: '');
         $this->assertImage($mime);
 
-        $path = $this->stageCopy($file->getRealPath(), $mime, $collection);
+        $path = $this->stageCopy($file->getRealPath(), $mime, $collection, self::trims($model));
         $name = $file->getClientOriginalName() ?: basename($path);
 
         return $this->store($model, $path, $name, $collection, $disk);
@@ -89,7 +89,7 @@ class ImageProcessor
 
         try {
             $this->assertImage($mime);
-            $path = $this->stageCopy($temp, $mime, $collection);
+            $path = $this->stageCopy($temp, $mime, $collection, self::trims($model));
         } finally {
             @unlink($temp);
         }
@@ -113,7 +113,7 @@ class ImageProcessor
         $mime = (string) (mime_content_type($path) ?: '');
         $this->assertImage($mime);
 
-        $staged = $this->stageCopy($path, $mime, $collection);
+        $staged = $this->stageCopy($path, $mime, $collection, self::trims($model));
 
         return $this->store($model, $staged, pathinfo($name, PATHINFO_FILENAME).'.'.self::ALLOWED_MIME[$mime], $collection);
     }
@@ -166,8 +166,11 @@ class ImageProcessor
      * (`ImageSettings::contentWebp()`). It is the only place a collection
      * changes what is written, and it is opt-in — see that setting for why the
      * answer is not simply "always".
+     *
+     * `$trim` is false for a model whose pictures keep their edges
+     * (KeepsEdges — a banner): the border trimmer is for product photos.
      */
-    protected function stageCopy(string $source, string $mime, string $collection = 'gallery'): string
+    protected function stageCopy(string $source, string $mime, string $collection = 'gallery', bool $trim = true): string
     {
         $extension = self::ALLOWED_MIME[$mime];
 
@@ -219,11 +222,17 @@ class ImageProcessor
         // "rebuild thumbnails" keeps it. The cost is that it cannot be undone by
         // rebuilding — the setting's help text says so. `original_untouched`
         // means what it says and skips this too.
-        if (ImageSettings::trimBorders() && ! ImageSettings::originalUntouched()) {
+        if ($trim && ImageSettings::trimBorders() && ! ImageSettings::originalUntouched()) {
             app(BorderTrimmer::class)->trim($target, ImageSettings::trimTolerance());
         }
 
         return $target;
+    }
+
+    /** Whether the shop's "trim borders" may touch this model's pictures. */
+    protected static function trims(HasMedia $model): bool
+    {
+        return ! $model instanceof KeepsEdges;
     }
 
     protected function store(HasMedia $model, string $path, string $name, string $collection, ?string $disk = null): Media

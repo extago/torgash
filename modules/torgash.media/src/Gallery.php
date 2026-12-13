@@ -34,7 +34,7 @@ class Gallery
      * model passes Fit::Contain: the whole picture at its own shape, cut to
      * the frame by the page (object-fit), never by the file.
      */
-    public static function conversions(HasMedia $model, ?Media $media = null, ?Fit $fit = null): void
+    public static function conversions(HasMedia $model, ?Media $media = null, ?Fit $fit = null, bool $viewer = false): void
     {
         if ($media && $media->collection_name === Content::COLLECTION) {
             return;
@@ -44,6 +44,10 @@ class Gallery
         $quality = $webp ? ImageSettings::webpQuality() : ImageSettings::thumbQuality();
         $fit ??= ImageSettings::thumbFit();
         $padColor = ImageSettings::thumbPadColor();
+
+        if ($viewer) {
+            self::viewerConversion($model, $webp, $quality);
+        }
 
         foreach (ImageSettings::thumbSizes() as $size) {
             $conversion = $model->addMediaConversion($size['name'])
@@ -60,6 +64,55 @@ class Gallery
             // 800px file 8% BIGGER. A webp written by the encoder is final.
             $webp ? $conversion->format('webp')->nonOptimized() : $conversion->keepOriginalImageFormat();
         }
+    }
+
+    /** The full-screen viewer's copy of a photo (conversion name). */
+    public const VIEWER = 'viewer';
+
+    /** Its longer side, px: a full screen at twice the density, no more. */
+    public const VIEWER_SIZE = 2000;
+
+    /**
+     * The picture the full-screen viewer opens — the photo at its OWN shape
+     * whatever the thumbnails' fit (a padded square is what made the viewer
+     * jump from a square to the photo's real shape), and light: the original
+     * of a phone photo is a 4000px JPEG of ~2 MB, half a second and more
+     * before the viewer could show it (the live shop, 2026-12-09).
+     *
+     * Queued: an upload must not wait for it — until it is made the viewer
+     * opens the original, as it always did (viewerUrl()).
+     */
+    protected static function viewerConversion(HasMedia $model, bool $webp, int $quality): void
+    {
+        $conversion = $model->addMediaConversion(self::VIEWER)
+            ->fit(Fit::Max, self::VIEWER_SIZE, self::VIEWER_SIZE)
+            ->quality($quality)
+            ->queued();
+
+        $webp ? $conversion->format('webp')->nonOptimized() : $conversion->keepOriginalImageFormat();
+    }
+
+    /** What the full-screen viewer opens: its own copy once made, the original until then. */
+    public static function viewerUrl(Media $media): string
+    {
+        return $media->hasGeneratedConversion(self::VIEWER) ? $media->getUrl(self::VIEWER) : $media->getUrl();
+    }
+
+    /**
+     * A copy of the photo already on the page that has the photo's own shape,
+     * for the viewer to show while its picture arrives — or null, when every
+     * thumbnail is padded or cropped to a box (a square stretched to the
+     * photo's shape is worse than nothing).
+     */
+    public static function placeholderUrl(Media $media, int $minWidth = 800): ?string
+    {
+        if (ImageSettings::thumbFit() !== Fit::Contain) {
+            return null;
+        }
+
+        $name = self::thumbName($media, $minWidth);
+
+        return $name === null ? null : $media->getUrl($name);
     }
 
     /**

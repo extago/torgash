@@ -762,5 +762,6 @@
     ":count order attached to the account.|:count orders attached to the account.": ":count замовлення прив'язано до облікового запису.|:count замовлення прив'язано до облікового запису.|:count замовлень прив'язано до облікового запису.",
     "Placed without signing in, with this customer's email or phone": "Оформлені без входу, з поштою або телефоном цього покупця",
     "Not in the account yet: the customer does not see them there. Tick the ones that are theirs.": "Їх поки немає в обліковому записі, і покупець їх там не бачить. Позначте ті, що його.",
-    "Attach to this account": "Прив'язати до цього облікового запису"
+    "Attach to this account": "Прив'язати до цього облікового запису",
+    "Open on the storefront": "Відкрити на вітрині"
 }

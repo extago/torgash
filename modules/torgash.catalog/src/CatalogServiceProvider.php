@@ -283,7 +283,10 @@ class CatalogServiceProvider extends ServiceProvider
             // Counted in the product's own row on every view and sale; a label
             // reading them is right again when the copy's time is up. Stock
             // is announced on its own (below), by product.
-            ->unseen('m_catalog_products', ['views_count', 'sales_count', 'popularity', 'stock', 'updated_at'])
+            ->unseen('m_catalog_products', ['views_count', 'sales_count', 'popularity', 'popularity_index', 'stock', 'updated_at'])
+            // Popularity's history (PLAN §75): read by the night's recount and
+            // the admin, never by a page.
+            ->unseen(Support\PopularityHistory::TABLE)
             // No page reads what a price has been: only `prior_lowest_price`,
             // on the product's own row, which throws pages away when it is
             // written (a price that moved). The nightly prune removes what
@@ -736,6 +739,28 @@ class CatalogServiceProvider extends ServiceProvider
             // outlives the request, and a captured singleton is a static
             // wearing a different hat (CLAUDE.md's rule for per-request memos).
             app(Support\Popularity::class)->ordered($context['order']->items ?? []);
+        });
+
+        // Popularity in time (PLAN §75): the mode is read by the night, and a
+        // switch of it is acted on at once — carried over and recounted —
+        // so the listing does not wait a night to mean what the setting says.
+        hook_listen('core.setting.changed', function (array $context) {
+            if (($context['module'] ?? null) === 'torgash.catalog' && ($context['storefront_id'] ?? null) === null) {
+                if ($context['key'] === 'popularity_mode') {
+                    app(Support\PopularityHistory::class)->switched($context['from'], $context['to']);
+                } elseif (in_array($context['key'], ['popularity_window', 'popularity_half_life', 'popularity_season_weight', 'popularity_season_lead'], true)
+                    && app(Support\PopularityHistory::class)->recounts()) {
+                    app(Support\PopularityHistory::class)->recalculate();
+                    app(Support\PopularityHistory::class)->index();
+                }
+            }
+
+            return $context;
+        });
+
+        hook_listen('core.schedule', function (array $context) {
+            $context['schedule']->call(fn () => app(Support\PopularityHistory::class)->nightly())
+                ->dailyAt('03:40')->name('catalog:popularity')->withoutOverlapping();
         });
     }
 
@@ -1384,11 +1409,15 @@ class CatalogServiceProvider extends ServiceProvider
                     $p->created_at = Carbon::parse($v);
                 }
             }],
-            // Sorting again, and hand-editable for the same reason it is in
-            // the form: the shop may want a product higher than its own
-            // history puts it. `views_count`/`sales_count` are statistics and
+            // Sorting again. `views_count`/`sales_count` are statistics and
             // stay out of the schema.
-            ['key' => 'popularity', 'label' => 'Popularity', 'aliases' => ['Popularity'], 'get' => fn (Product $p) => $p->popularity, 'set' => fn (Product $p, $v) => $p->popularity = max(0, (int) $v)],
+            // Read-only since PLAN §75: the number is the visitors' (and the
+            // night's recount), the shop's push is the bonus beside it, and the
+            // index is what a spreadsheet compares — raw points are not
+            // comparable between the modes.
+            ['key' => 'popularity', 'label' => 'Popularity', 'aliases' => ['Popularity'], 'get' => fn (Product $p) => $p->popularity, 'set' => null],
+            ['key' => 'popularity_index', 'label' => 'Popularity index', 'get' => fn (Product $p) => $p->popularity_index, 'set' => null],
+            ['key' => 'popularity_bonus', 'label' => 'Popularity bonus', 'get' => fn (Product $p) => $p->popularity_bonus, 'set' => fn (Product $p, $v) => $p->popularity_bonus = (int) $v],
             // Canonical units in the file, like base_price is minor units: a
             // spreadsheet that travels between shops must not change meaning
             // because the two shops type weights in different units. Empty

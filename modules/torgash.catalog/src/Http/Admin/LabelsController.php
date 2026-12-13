@@ -266,7 +266,7 @@ class LabelsController extends Controller
 
         foreach ($rows as $row) {
             $field = $row['field'] ?? null;
-            if (! in_array($field, ['price', 'stock', 'age_days', 'category', 'feature', 'discount', 'rrp', 'views', 'sales'], true)) {
+            if (! in_array($field, ['price', 'stock', 'age_days', 'category', 'feature', 'discount', 'rrp', 'views', 'sales', 'orders'], true)) {
                 continue;
             }
 
@@ -312,7 +312,7 @@ class LabelsController extends Controller
                 'field' => $field,
                 'operator' => $row['operator'],
                 'value' => $row['value'],
-            ];
+            ] + ($field === 'orders' ? ['days' => Label::ordersDays($row)] : []);
         }
 
         if (empty($rules)) {

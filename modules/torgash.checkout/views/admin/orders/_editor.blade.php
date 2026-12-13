@@ -53,7 +53,15 @@
                                     <span class="text-xs opacity-50">{{ $item['option_label'] }}:</span>
                                 @endif
                             @endif
-                            {{ $order->itemLabel($item) }}
+                            {{-- The product itself, so a manager can see what
+                                 exactly was bought; plain text once it is gone. --}}
+                            @php $lineProduct = $order->itemProduct($item); @endphp
+                            @if ($lineProduct)
+                                <a href="{{ route('admin.catalog.products.edit', $lineProduct) }}" class="link link-hover">{{ $order->itemLabel($item) }}</a>
+                                <a href="{{ route('catalog.product', $lineProduct->slug) }}" target="_blank" rel="noopener" class="opacity-50 hover:opacity-100 align-middle" title="{{ __('Open on the storefront') }}"><x-icon name="external-link" size="sm" /></a>
+                            @else
+                                {{ $order->itemLabel($item) }}
+                            @endif
                             {{-- Which variation was bought (OrderLines' snapshot). --}}
                             @foreach ($item['variation'] ?? [] as $answer)
                                 <div class="text-xs"><span class="opacity-50">{{ $answer['label'] }}:</span> {{ $answer['value'] }}</div>

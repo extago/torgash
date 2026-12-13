@@ -210,6 +210,57 @@ class Label extends Model implements HasMedia
      * matchedIdsFor(). A caller that needs a QUERY (a product block, which is
      * paginated by nature) has to know it is being handed only half the rules.
      */
+    /** The longest a "orders over N days" rule may look back. */
+    public const ORDERS_MAX_DAYS = 365;
+
+    /**
+     * Does a rule count orders over a period (PLAN §75: "bought 3 times in the
+     * last 30 days")? Those are read from the popularity history, which is
+     * then written even under "all time".
+     */
+    public function countsOrders(): bool
+    {
+        return collect($this->conditions['rules'] ?? [])->contains(fn ($r) => ($r['field'] ?? null) === 'orders');
+    }
+
+    /** A rule's period in days, within 1…ORDERS_MAX_DAYS. */
+    public static function ordersDays(array $rule): int
+    {
+        return max(1, min(self::ORDERS_MAX_DAYS, (int) ($rule['days'] ?? 30)));
+    }
+
+    /**
+     * The longest period any label counts orders over — the night keeps that
+     * many days as days, so none of them is folded into a month the rule
+     * could only half read. Every label, switched on or not: one switched on
+     * tomorrow must find its days.
+     */
+    public static function longestOrdersPeriod(): int
+    {
+        return (int) self::query()->get(['conditions'])
+            ->flatMap(fn (Label $label) => $label->conditions['rules'] ?? [])
+            ->filter(fn ($r) => ($r['field'] ?? null) === 'orders')
+            ->map(fn ($r) => self::ordersDays($r))
+            ->max();
+    }
+
+    /**
+     * Orders over the last $days days per product, as SQL against the outer
+     * product row: the history's primary key starts with the product, and a
+     * page asks about its 12–48 ids only. Today is one of the days, as in the
+     * "last days only" mode.
+     */
+    protected static function ordersSql(): string
+    {
+        return '(SELECT COALESCE(SUM(h.orders), 0) FROM m_catalog_popularity h'
+            ." WHERE h.product_id = m_catalog_products.id AND h.period = 'day' AND h.starts > ?::date)";
+    }
+
+    protected static function ordersSince(int $days): string
+    {
+        return now()->startOfDay()->subDays($days)->toDateString();
+    }
+
     public function rulesAreSql(): bool
     {
         return ! collect($this->conditions['rules'] ?? [])->contains(fn ($r) => ($r['field'] ?? null) === 'discount');
@@ -355,6 +406,7 @@ class Label extends Model implements HasMedia
             'age_days' => $q->{$method}('created_at', $operator, now()->subDays((int) $value)),
             'views' => $q->{$method}('views_count', $operator, (int) $value),
             'sales' => $q->{$method}('sales_count', $operator, (int) $value),
+            'orders' => $q->{$method.'Raw'}(self::ordersSql().' '.$operator.' ?', [self::ordersSince(self::ordersDays($rule)), (int) $value]),
             'category' => $q->{$method.'Has'}('categories', fn ($cq) => $cq->whereIn(
                 'id',
                 app(CategoryTree::class)->descendants(array_map('intval', (array) $value)),
@@ -474,14 +526,27 @@ class Label extends Model implements HasMedia
 
         $useOr = ($this->conditions['match'] ?? 'all') === 'any';
 
-        return $products->filter(function (Product $product) use ($rules, $useOr) {
-            $results = collect($rules)->map(fn ($rule) => $this->matchesRulePhp($product, $rule));
+        // Orders over a period: one query for the whole set, per period asked.
+        $orders = [];
+        foreach ($rules as $rule) {
+            if (($rule['field'] ?? null) === 'orders' && ! isset($orders[$days = self::ordersDays($rule)])) {
+                $orders[$days] = DB::table('m_catalog_popularity')
+                    ->whereIn('product_id', $products->pluck('id')->all())
+                    ->where('period', 'day')->where('starts', '>', self::ordersSince($days))
+                    ->groupBy('product_id')->selectRaw('product_id, SUM(orders) AS n')
+                    ->pluck('n', 'product_id')->map(fn ($n) => (int) $n)->all();
+            }
+        }
+
+        return $products->filter(function (Product $product) use ($rules, $useOr, $orders) {
+            $results = collect($rules)->map(fn ($rule) => $this->matchesRulePhp($product, $rule, $orders));
 
             return $useOr ? $results->contains(true) : ! $results->contains(false);
         })->pluck('id')->all();
     }
 
-    protected function matchesRulePhp(Product $product, array $rule): bool
+    /** @param  array<int, array<int, int>>  $orders  period => product id => orders in it */
+    protected function matchesRulePhp(Product $product, array $rule, array $orders = []): bool
     {
         if (($rule['field'] ?? null) === 'rrp') {
             return $product->list_price && $product->list_price > $product->price;
@@ -493,6 +558,7 @@ class Label extends Model implements HasMedia
             'stock' => $product->stock,
             'views' => $product->views_count,
             'sales' => $product->sales_count,
+            'orders' => $orders[self::ordersDays($rule)][$product->id] ?? 0,
             default => null, // category/feature/age_days: not supported mixed with a discount rule
         };
 

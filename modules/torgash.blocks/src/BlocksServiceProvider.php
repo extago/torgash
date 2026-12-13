@@ -296,7 +296,12 @@ class BlocksServiceProvider extends ServiceProvider implements ModuleLifecycle
     {
         try {
             $zones = Block::query()->distinct()->pluck('zone')->all();
-        } catch (Throwable) {
+        } catch (Throwable $e) {
+            // The table not there yet (module:install) — but a database that
+            // did not answer is thrown: a worker booted without these
+            // listeners drew no block anywhere until it retired.
+            \App\Core\Support\ReadFailure::tolerate($e);
+
             return;
         }
 

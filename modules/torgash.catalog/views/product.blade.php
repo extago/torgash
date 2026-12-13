@@ -56,9 +56,13 @@
             ->map(fn ($m, $i) => [
                 'thumb' => \Torgash\Media\Gallery::thumbUrl($m, 120),
                 'stage' => \Torgash\Media\Gallery::thumbUrl($m, 800),
-                // The viewer's: the stored file itself (already capped by the
-                // media settings), with its real size so nothing is measured.
-                'full' => $m->getUrl(),
+                // The viewer's own copy (2000px at the photo's shape; the
+                // original until it is made), with the original's size so
+                // nothing is measured — the ratio is the same.
+                'full' => \Torgash\Media\Gallery::viewerUrl($m),
+                // Shown by the viewer while that arrives — only a copy of the
+                // photo's own shape, or the picture jumps (null under pad/cover).
+                'placeholder' => \Torgash\Media\Gallery::placeholderUrl($m),
                 ...\Torgash\Media\Gallery::dimensions($m),
                 // What a reader who cannot see the picture is told: the typed
                 // caption, an SEO template's answer, or the product's name.

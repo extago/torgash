@@ -8,6 +8,7 @@ use App\Models\CustomerGroup;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Torgash\Catalog\Admin\ProductLookup;
 use Torgash\Catalog\Models\Category;
 use Torgash\Catalog\Models\Feature;
 use Torgash\Catalog\Models\Product;
@@ -68,7 +69,7 @@ class PromotionsController extends Controller
 
     public function create()
     {
-        return view('torgash.promotions::admin.promotions.form', $this->pickerData() + [
+        return view('torgash.promotions::admin.promotions.form', $this->pickerData(null) + [
             'promotion' => new Promotion(['zone' => Promotion::ZONE_CATALOG, 'combine' => Promotion::REPLACE, 'enabled' => true]),
         ]);
     }
@@ -146,18 +147,21 @@ class PromotionsController extends Controller
 
     public function edit(Promotion $promotion)
     {
-        return view('torgash.promotions::admin.promotions.form', $this->pickerData() + [
-            'promotion' => $promotion->load('tiers'),
+        $promotion->load('tiers');
+
+        return view('torgash.promotions::admin.promotions.form', $this->pickerData($promotion) + [
+            'promotion' => $promotion,
         ]);
     }
 
     /**
-     * Everything a condition row's value picker draws from. The product list
-     * is capped rather than paginated or searched — a stopgap until this
-     * grows the same picker as the locations module's place autocomplete;
-     * fine for a catalogue this module has been tried against so far.
+     * Everything a condition row's value picker draws from. Categories are
+     * printed whole (a shop has hundreds, and the picker searches them in the
+     * page); products never are — the picker asks products() as the admin
+     * types, and only the ones already chosen come with the page, so their
+     * chips have words.
      */
-    protected function pickerData(): array
+    protected function pickerData(?Promotion $promotion): array
     {
         return [
             // Disabled categories are offered deliberately: a hidden, technical
@@ -166,19 +170,23 @@ class PromotionsController extends Controller
             // condition on. Marked, so it is not mistaken for a real one.
             'categoryOptions' => (function () {
                 $tree = app(CategoryTree::class);
+                $names = fn (array $ids) => array_values($tree->names($ids));
 
-                // Tree order and indented: a promotion aimed at the wrong
-                // "Coffee" is a discount nobody notices until the month ends.
+                // Tree order, with the depth to indent by and the path above:
+                // a promotion aimed at the wrong "Coffee" is a discount nobody
+                // notices until the month ends, so a chip says whose it is.
                 return $tree->ordered()->map(fn (Category $c) => [
-                    'id' => $c->id,
-                    'label' => $tree->indent($c)
-                        .($c->isListed() ? '' : ' · '.mb_strtolower($c->statusLabel())),
-                ])->all();
+                    'id' => (string) $c->id,
+                    'label' => $c->t('name', admin_content_locale()) ?: $c->slug,
+                    'depth' => $tree->depth((int) $c->id),
+                    'path' => implode(' › ', array_reverse($names($tree->ancestors((int) $c->id)))),
+                    'above' => array_map('strval', $tree->ancestors((int) $c->id)),
+                    'note' => $c->isListed() ? '' : mb_strtolower($c->statusLabel()),
+                ])->values()->all();
             })(),
-            'productOptions' => Product::orderBy('sku')->limit(500)->get(['id', 'sku'])
-                ->map(fn (Product $p) => ['id' => $p->id, 'label' => $p->sku])->all(),
+            'productLabels' => $this->chosenProducts($promotion),
             'groupOptions' => CustomerGroup::orderBy('id')->get()
-                ->map(fn (CustomerGroup $g) => ['id' => $g->id, 'label' => $g->t('name', admin_content_locale())])->all(),
+                ->map(fn (CustomerGroup $g) => ['id' => (string) $g->id, 'label' => $g->t('name', admin_content_locale())])->all(),
             'featureOptions' => Feature::with('values')->orderBy('id')->get()
                 ->map(fn (Feature $f) => [
                     'id' => $f->id,
@@ -186,8 +194,51 @@ class PromotionsController extends Controller
                     'values' => $f->values->map(fn ($v) => ['id' => $v->id, 'label' => $v->t('value', admin_content_locale())])->all(),
                 ])->all(),
             'paymentMethodOptions' => PaymentMethod::orderBy('position')->get()
-                ->map(fn (PaymentMethod $m) => ['id' => $m->id, 'label' => $m->t('name', admin_content_locale())])->all(),
+                ->map(fn (PaymentMethod $m) => ['id' => (string) $m->id, 'label' => $m->t('name', admin_content_locale())])->all(),
         ];
+    }
+
+    /**
+     * The products the form already names — a condition's, a discount's
+     * scope, a gift — as id => "SKU — name", from what was typed when the
+     * form comes back with errors, from the saved tiers otherwise.
+     *
+     * @return array<string, string>
+     */
+    protected function chosenProducts(?Promotion $promotion): array
+    {
+        $tiers = session()->getOldInput('tiers');
+        $tiers = is_array($tiers) ? $tiers : ($promotion?->tiers->map(fn (PromotionTier $t) => [
+            'rules' => $t->rules(),
+            'discount_scope_type' => $t->scope()['type'] ?? '',
+            'discount_scope_ids' => $t->scope()['ids'] ?? [],
+            'free_product_id' => $t->free_product_id,
+        ])->all() ?? []);
+
+        $ids = [];
+        foreach ($tiers as $tier) {
+            foreach ((array) ($tier['rules'] ?? []) as $rule) {
+                if (($rule['kind'] ?? '') === 'product') {
+                    array_push($ids, ...(array) ($rule['ids'] ?? []));
+                }
+            }
+            if (($tier['discount_scope_type'] ?? '') === 'product') {
+                array_push($ids, ...(array) ($tier['discount_scope_ids'] ?? []));
+            }
+            $ids[] = $tier['free_product_id'] ?? null;
+        }
+
+        return collect(app(ProductLookup::class)->options(array_filter($ids)))
+            ->mapWithKeys(fn (array $o) => [(string) $o['id'] => $o['label']])->all();
+    }
+
+    /** The product pickers' answer to what the admin types (Catalog\Admin\ProductLookup). */
+    public function products(Request $request, ProductLookup $lookup)
+    {
+        return response()->json(array_map(
+            fn (array $o) => ['id' => (string) $o['id'], 'label' => $o['label']],
+            $lookup->search((string) $request->query('q', '')),
+        ));
     }
 
     public function update(Request $request, Promotion $promotion)

@@ -593,6 +593,20 @@ worker. From the console it also calls FrankenPHP's admin endpoint
 (`TORGASH_WORKER_RESTART_URL`) so every worker restarts at once; never from
 inside a worker, which would wait for itself.
 
+**A read whose answer is kept never turns a failure into "nothing"**
+(2026-12-09). What a worker reads while booting — the modules switched on,
+the locales that get routes, the zones blocks listen on, the shop's own
+wording — lives as long as the worker. On the live shop the database stopped
+answering for a few seconds, a worker booted in them, `ModuleManager::statuses()`
+caught the error and kept `[]`, and for hours one request in four was a 404:
+the catalogue, the product page, every module's script (the photo viewer's
+"Failed to fetch dynamically imported module"). Such a read catches with
+`App\Core\Support\ReadFailure::tolerate($e)`: falling back stays for a table
+not created yet (`42P01` — a module being installed, the test schema) and
+for a shop not installed yet; anything else is thrown, so a boot fails and
+FrankenPHP starts the worker again. A memo flushed per request may still fall
+back — it costs one request.
+
 Testing it without FrankenPHP: `Tests\Concerns\RunsInOctaneWorker` boots
 Octane's real `Worker` with its `FakeClient` (the socket is the only fake),
 hands it the test's PDO, and serves a list of requests through ONE

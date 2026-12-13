@@ -139,17 +139,25 @@ class PopularityTest extends TestCase
         $this->assertSame(10, $product->fresh()->popularity);
     }
 
-    /** The point of the column: a shop can simply type a bigger number. */
-    public function test_the_shop_can_type_over_it(): void
+    /**
+     * A shop pushes a product with the bonus (PLAN §75): the number moves by
+     * the difference, so what visitors earned meanwhile is kept, and a
+     * posted number itself is ignored.
+     */
+    public function test_the_shop_pushes_it_with_the_bonus(): void
     {
         $product = $this->product('POP-5', 'Pushed up');
+        DB::table('m_catalog_products')->where('id', $product->id)->update(['popularity' => 40]);
 
         $this->actingAs($this->admin());
 
         $this->put('http://localhost/admin/catalog/products/'.$product->id,
-            $this->formPayload($product, ['popularity' => 500]))->assertRedirect();
+            $this->formPayload($product, ['popularity' => 9999, 'popularity_bonus' => 500]))->assertRedirect();
+        $this->assertSame([540, 500], [$product->fresh()->popularity, $product->fresh()->popularity_bonus]);
 
-        $this->assertSame(500, $product->fresh()->popularity);
+        $this->put('http://localhost/admin/catalog/products/'.$product->id,
+            $this->formPayload($product, ['popularity_bonus' => -60]))->assertRedirect();
+        $this->assertSame(-20, $product->fresh()->popularity);
     }
 
     /** ...and the listing is ordered by it. */

@@ -46,7 +46,9 @@ this file is the reasoning. Read it before changing anything it covers.
   `counts` and `photos`. A subcategory with `shown_in_parent` off is left out
   of its parent's page only — the menus and the list beside the catalogue
   still have it. Counts are `Support\CategoryCounts` (the list beside the
-  catalogue asks it too: one query, the subtree, `Product::listed()`); a
+  catalogue asks it too: one query, the subtree, `Product::listed()`,
+  CARDS not rows — the sizes of one colour count once, as the grid shows them,
+  `VariationCards::keySql()`); a
   category without a tile picture borrows the photo of its most popular
   product the visitor can order (`Support\CategoryPhotos`: one query, then
   that product's own photo, so a product without one lends nothing). Drawn
@@ -465,6 +467,33 @@ this file is the reasoning. Read it before changing anything it covers.
   over the two: a shop typing over `sales_count` to push a product up would be
   falsifying what the "Hit" badge reads. Written with a plain query, never
   `$product->increment()`, so a page view does not move `updated_at`.
+  **What the number means is a mode** (`popularity_mode`, PLAN §75):
+  `total` (default) keeps NO history; `window`/`decay`/`seasonal` write each event
+  into `m_catalog_popularity` (`day` → folded to `month` → one `all` row,
+  folded, never dropped) and the night recounts the column from it
+  (`Support\PopularityHistory`) — a listing still sorts one indexed column,
+  never history. `seasonal` = `decay` + last year's weeks taken AHEAD by
+  `popularity_season_lead`, scaled by the shop's growth — measured only
+  once the history covers last year's stretch (a half-empty "then" reads as
+  fourfold growth). Switching INTO a history mode first carries over what the
+  history lacks (`start()`, a difference, so it is idempotent) — a recount
+  without it would reset the catalogue. The shop's push is
+  `popularity_bonus`, applied by the MODEL as a difference past it, never
+  recounted; `popularity` itself is no longer typed (form, exim: read-only),
+  and `popularity_index` (0–100 rank) is what a spreadsheet compares.
+  "Clear popularity" (`catalog.popularity.reset`) = history gone, number =
+  bonus. Bulk statements on the products row go through
+  `page_cache()->unseenWrite()`.
+  A label rule `orders` ("bought N times in the last D days") reads ORDERS
+  from the day rows of that history, as a subquery inside the page's one
+  label query; an active such label makes `recording()` true under "all
+  time" too, but only `recounts()` (a mode other than `total`) lets the
+  night recount the column, and the night keeps at least the longest such
+  period as days (`Label::longestOrdersPeriod()`). A MODULE that reads the
+  history asks for it on two filters, never by patching the catalogue:
+  `catalog.popularity.history` (true = write it in any mode) and
+  `catalog.popularity.keep_days` (days kept as days, only ever raised) —
+  `torgash.product-stats` is the worked example.
   `created_at` on a product is a DECISION, not a timestamp (the usual
   answer): "Newest first" sorts by it, so it is a
   `datetime-local` on the form, a field in the exim schema (an imported

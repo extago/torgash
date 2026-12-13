@@ -211,6 +211,12 @@
                     <button name="action" value="duplicate" class="btn btn-sm btn-ghost gap-1.5" title="{{ __('The copies are created disabled.') }}">
                         <x-icon name="copy" size="sm" /> {{ __('Duplicate') }}
                     </button>
+                    @can('catalog.popularity.reset')
+                        <button name="action" value="popularity_clear" class="btn btn-sm btn-ghost gap-1.5"
+                                data-confirm="{{ __('Clear the popularity of the selected products? What visitors earned is forgotten, the bonus stays.') }}">
+                            <x-icon name="eraser" size="sm" /> {{ __('Clear popularity') }}
+                        </button>
+                    @endcan
                     <button name="action" value="trash" class="btn btn-sm btn-error btn-outline gap-1.5"
                             data-confirm="{{ __('Move the selected products to trash?') }}">
                         <x-icon name="trash-2" size="sm" /> {{ __('Move to trash') }}

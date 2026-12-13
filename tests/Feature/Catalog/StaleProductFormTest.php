@@ -57,6 +57,8 @@ class StaleProductFormTest extends TestCase
             ->assertRedirect();
 
         $this->assertSame(50, $product->fresh()->stock);
-        $this->assertSame(0, $product->fresh()->popularity);
+        // Popularity is not typed any more (PLAN §75): a posted number is
+        // ignored, the shop pushes it with the bonus.
+        $this->assertSame(7, $product->fresh()->popularity);
     }
 }

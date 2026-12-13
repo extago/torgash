@@ -16,7 +16,22 @@
             "torgash.media"
         ]
     },
-    "settings": [],
+    "settings": [
+        {
+            "key": "webp",
+            "type": "checkbox",
+            "default": true,
+            "label": "Serve banner pictures as WebP",
+            "help": "Each picture of a banner is kept as uploaded, and copies 480, 960 and 1920 px wide are made of it at its own shape — these are what the storefront shows. On: the copies are WebP, several times lighter than a JPEG or PNG. Off: they keep the uploaded format — for a banner with small text that WebP blurs. Animated GIFs are always shown as uploaded. After changing this or the quality, run \"Rebuild all thumbnails\" in the Media settings so banners already uploaded follow."
+        },
+        {
+            "key": "webp_quality",
+            "type": "number",
+            "default": null,
+            "label": "Banner WebP quality",
+            "help": "1–100. Empty means the WebP quality of the Media settings."
+        }
+    ],
     "permissions": [
         {
             "name": "banners.manage",

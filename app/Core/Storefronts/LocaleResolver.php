@@ -59,8 +59,12 @@ class LocaleResolver
             $prefixes = Storefront::query()->where('enabled', true)->get()
                 ->flatMap(fn (Storefront $s) => array_diff($s->locales ?? [], [$s->default_locale]))
                 ->unique()->values()->all();
-        } catch (Throwable) {
-            $prefixes = []; // pre-migration state: no storefronts table yet
+        } catch (Throwable $e) {
+            // Pre-migration state: no storefronts table yet. A database that
+            // did not answer is thrown instead — kept, [] would 404 every
+            // /ru/… address on this worker for its whole life.
+            \App\Core\Support\ReadFailure::tolerate($e);
+            $prefixes = [];
         }
 
         return static::$routePrefixes = $prefixes;

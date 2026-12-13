@@ -525,6 +525,18 @@ it — three modules that do not know each other must not own three corners.
   `values` (translatable words as `{en, ru}`) and pictures as media
   collections `f_<key>`; another template's values stay on the row, so
   switching back loses nothing.
+- **A banner's pictures have their OWN copies, not the product thumbnails**
+  (`Torgash\Banners\Pictures`, 2026-12-13). The thumbnails are squares for a
+  catalogue card: the default token (1200 px wanted) used to hand out the
+  2400 px original, `|small` a padded or cropped square of a wide picture.
+  Copies `banner-480/960/1920` keep the picture's shape (`Fit::Max`, never
+  enlarged), WebP unless the module's `webp` setting is off (quality its own
+  or the media one); the token gives 1920, `|small` 960, the admin 480; a GIF
+  and a picture uploaded before them fall back to what they got before
+  ("Rebuild all thumbnails" makes them). The names must never look like
+  `thumb-WxH`: the rebuild sweeps those. `Banner` implements
+  `Torgash\Media\KeepsEdges`, so the media "trim borders" setting — for
+  product photos on white — never cuts a banner's original.
 - **A template's CSS is printed once per page, before its first use**
   (`PageStyles`, PerRequest) — no file to fetch, nothing on pages without it.
   Each banner is wrapped `<div class="torgash-banner" data-template="key"

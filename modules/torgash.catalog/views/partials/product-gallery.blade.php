@@ -171,10 +171,37 @@
                             warmed = true;
                             import(base + '/lightbox.mjs').then((m) => m.preloadLightbox(base));
                         };
+                        // The viewer's PICTURE too, or the viewer opens on an
+                        // empty frame and the photo lands half a second later.
+                        // A computer fetches the shown one while idle and on
+                        // the pointer's way to it; a phone (no hover, data that
+                        // may be paid for) only once a finger is on the strip.
+                        const desk = window.matchMedia('(hover: hover) and (pointer: fine)').matches
+                            && !navigator.connection?.saveData;
+                        const photos = () => {
+                            this.photosWarm = true;
+                            this.warmPhoto(this.active);
+                        };
                         // A pointer heading for the photo is the surest sign; idle
                         // time covers a phone, which has no pointer to hover.
-                        this.$el.addEventListener('pointerenter', warm, { once: true });
-                        'requestIdleCallback' in window ? requestIdleCallback(warm, { timeout: 1500 }) : setTimeout(warm, 1000);
+                        this.$el.addEventListener('pointerenter', () => { warm(); photos(); }, { once: true });
+                        this.$el.addEventListener('touchstart', photos, { once: true, passive: true });
+                        const idle = () => { warm(); if (desk) photos(); };
+                        'requestIdleCallback' in window ? requestIdleCallback(idle, { timeout: 1500 }) : setTimeout(idle, 1000);
+                    },
+
+                    photosWarm: false,
+
+                    // Once per photo: the browser keeps it, the viewer finds it there.
+                    warmPhoto(i) {
+                        const item = this.items[i];
+                        if (!this.photosWarm || !item || item.video || !item.full) return;
+                        this.warmedPhotos ??= new Set();
+                        if (this.warmedPhotos.has(item.full)) return;
+                        this.warmedPhotos.add(item.full);
+                        const img = new Image();
+                        img.decoding = 'async';
+                        img.src = item.full;
                     },
 
                     // The strip is scrolled, not transformed: a swipe, the
@@ -190,6 +217,7 @@
                         track.scrollTo({ left: i * track.clientWidth, behavior: 'smooth' });
                         this.active = i;
                         this.reveal();
+                        this.warmPhoto(i);
                     },
 
                     sync() {
@@ -201,6 +229,7 @@
                         }
                         this.active = at;
                         this.reveal();
+                        this.warmPhoto(at);
                         if (this.playing !== null && this.playing !== this.active) this.stop();
                     },
 
@@ -261,7 +290,7 @@
                         if (!photos.includes(i)) return;
                         const { openLightbox } = await import(base + '/lightbox.mjs');
                         openLightbox({
-                            items: photos.map((at) => this.items[at]).map((item) => ({ url: item.full, thumb: item.thumb, width: item.width, height: item.height, alt: item.alt })),
+                            items: photos.map((at) => this.items[at]).map((item) => ({ url: item.full, thumb: item.thumb, placeholder: item.placeholder ?? null, width: item.width, height: item.height, alt: item.alt })),
                             index: photos.indexOf(i),
                             base,
                             storefront: true,

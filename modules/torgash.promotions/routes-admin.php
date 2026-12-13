@@ -13,6 +13,8 @@ Route::post('orders/{order:order_number}/reapply', [\Torgash\Promotions\Http\Adm
 
 // Before the wildcard {promotion} routes, so "usage" is never read as an id.
 Route::get('usage', [UsageController::class, 'index'])->name('usage');
+// The product pickers' answer to what the admin types.
+Route::get('products', [PromotionsController::class, 'products'])->name('products');
 Route::post('bulk', [PromotionsController::class, 'bulk'])->name('bulk');
 
 Route::get('/', [PromotionsController::class, 'index'])->name('index');

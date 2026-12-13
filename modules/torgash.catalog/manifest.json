@@ -92,6 +92,61 @@
             "help": "Added once per order the product is in, whatever the quantity — \"how often it is chosen\", which is a different question from the units Sales counts. 0 switches orders off; 0 in both fields leaves popularity entirely manual. Nothing is taken back when an order is cancelled or returned."
         },
         {
+            "key": "popularity_mode",
+            "type": "select",
+            "default": "total",
+            "options": {
+                "total": "All time",
+                "window": "Last days only",
+                "decay": "Fading with time",
+                "seasonal": "Seasonal"
+            },
+            "label": "How popularity is counted",
+            "help": "All time: every point ever earned, and no history is kept. Last days only: the points of the last N days. Fading with time: older points weigh less — half as much every half-life — so last year's hit gives way to this month's. The two other modes keep a history by day from the moment they are switched on; what was earned before is carried over as one entry dated that day, so switching back and forth loses nothing. Seasonal: fading with time, plus what the product earned in the same weeks a year ago — looked at a little ahead, so goods for the coming season rise before it starts; until the history is a year old it is the same as fading. Recounted every night and at once when the mode is changed."
+        },
+        {
+            "key": "popularity_window",
+            "type": "number",
+            "default": 30,
+            "label": "Popularity: how many last days count",
+            "help": "For \"Last days only\"."
+        },
+        {
+            "key": "popularity_half_life",
+            "type": "number",
+            "default": 30,
+            "label": "Popularity: half-life in days",
+            "help": "For \"Fading with time\" and \"Seasonal\": after this many days a point is worth half, after twice as many a quarter."
+        },
+        {
+            "key": "popularity_season_weight",
+            "type": "number",
+            "default": 100,
+            "label": "Popularity: weight of last year's season, %",
+            "help": "For \"Seasonal\". 100 — last year's weeks count as much as recent ones, 50 — half as much, 0 — not at all. Scaled by how the whole shop has grown since, so a shop twice as busy does not see last season half as popular."
+        },
+        {
+            "key": "popularity_season_lead",
+            "type": "number",
+            "default": 14,
+            "label": "Popularity: look ahead into the season, days",
+            "help": "For \"Seasonal\": the weeks a year ago are taken this many days ahead of today, so goods rise before their season, not once it has begun."
+        },
+        {
+            "key": "popularity_history_days",
+            "type": "number",
+            "default": 90,
+            "label": "Popularity history: days kept day by day",
+            "help": "Older days are folded into their months. At least 7."
+        },
+        {
+            "key": "popularity_history_years",
+            "type": "number",
+            "default": 3,
+            "label": "Popularity history: years kept month by month",
+            "help": "Older months are folded into one total per product, never deleted: \"All time\" still counts them. \"Seasonal\" keeps at least 2."
+        },
+        {
             "key": "out_of_stock_last",
             "type": "checkbox",
             "default": false,
@@ -415,6 +470,10 @@
         {
             "name": "catalog.manage",
             "label": "Manage the catalogue: categories, products, prices"
+        },
+        {
+            "name": "catalog.popularity.reset",
+            "label": "Clear the popularity products earned from visitors"
         },
         {
             "name": "catalog.view",

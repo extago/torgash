@@ -14,7 +14,7 @@
         $stockLocked = $product->exists && hook_filter('catalog.product.stock_locked', false, ['product' => $product]);
 
         $tabFieldMap = [
-            'general' => ['sku', 'slug', 'name', 'description', 'short_description', 'price', 'stock', 'availability_status', 'weight', 'length', 'width', 'height', 'image_url', 'images', 'images.*', 'categories', 'labels', 'status', 'popularity', 'views_count', 'sales_count', 'created_at'],
+            'general' => ['sku', 'slug', 'name', 'description', 'short_description', 'price', 'stock', 'availability_status', 'weight', 'length', 'width', 'height', 'image_url', 'images', 'images.*', 'categories', 'labels', 'status', 'popularity_bonus', 'views_count', 'sales_count', 'created_at'],
             'attributes' => ['features', 'global_features'],
             'variations' => ['variation_group', 'variations'],
             'related' => ['related_products'],
@@ -389,12 +389,12 @@
                 {{-- What the listing sorts by, and both of them editable.
 
                      Popularity is ONE number moved by two events whose
-                     weights are catalogue settings (see Support\Popularity);
-                     it is typed over here because the shop asked to be able
-                     to push a product up without falsifying Views/Sales,
-                     which the labels read. Sales counts UNITS and Popularity
-                     counts how often the product was chosen — two different
-                     questions, which is why both are here.
+                     weights are catalogue settings (see Support\Popularity)
+                     and recounted by time (PopularityHistory, PLAN §75), so
+                     it is shown, not typed: the shop pushes it with the bonus,
+                     which no recount touches. Sales counts UNITS and
+                     Popularity counts how often the product was chosen — two
+                     different questions, which is why both are here.
 
                      The creation date is editable for the same reason
                      other engines make it so: "Newest first" sorts by it, and a catalogue
@@ -406,9 +406,9 @@
                         <h3 class="font-semibold">{{ __('Ranking') }}</h3>
                         <div class="grid grid-cols-3 gap-3 items-end">
                             <label class="flex flex-col gap-1">
-                                <span class="text-xs opacity-60">{{ __('Popularity') }}</span>
-                                <input type="number" name="popularity" min="0" step="1"
-                                       value="{{ old('popularity', $product->popularity ?? 0) }}"
+                                <span class="text-xs opacity-60">{{ __('Popularity bonus') }}</span>
+                                <input type="number" name="popularity_bonus" step="1"
+                                       value="{{ old('popularity_bonus', $product->popularity_bonus ?? 0) }}"
                                        class="input input-bordered w-full">
                             </label>
                             <label class="flex flex-col gap-1">
@@ -430,8 +430,20 @@
                                    value="{{ old('created_at', ($product->created_at ?? now())->format('Y-m-d\TH:i')) }}"
                                    class="input input-bordered w-full">
                         </label>
+                        @if ($product->exists)
+                            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                                <span>{{ __('Popularity') }}: <span class="font-semibold">{{ number_format((int) $product->popularity, 0, '', ' ') }}</span></span>
+                                <span>{{ __('Popularity index') }}: <span class="font-semibold">{{ (int) $product->popularity_index }}</span><span class="opacity-60"> / 100</span></span>
+                                @can('catalog.popularity.reset')
+                                    <button type="submit" form="product-popularity-clear" class="btn btn-ghost btn-sm gap-1.5 ml-auto"
+                                            data-confirm="{{ __('Clear the popularity of this product? What visitors earned is forgotten, the bonus stays.') }}">
+                                        <x-icon name="eraser" size="sm" /> {{ __('Clear popularity') }}
+                                    </button>
+                                @endcan
+                            </div>
+                        @endif
                         <p class="text-xs opacity-60">
-                            {{ __('Popularity grows by itself — how much a view and an order are worth is set in the catalogue settings. The creation date is what "Newest first" sorts by: set it to the release date when importing, or to today to put the product back at the front.') }}
+                            {{ __('Popularity is earned by views and orders — what each is worth and how time counts is set in the catalogue settings. The bonus is the shop\'s own push on top of it: a plus puts the product higher, a minus lower, and it is never recounted. The index is where the product stands among the shop\'s products, 100 being the most popular. The creation date is what "Newest first" sorts by: set it to the release date when importing, or to today to put the product back at the front.') }}
                         </p>
                     </div>
                 </section>
@@ -1268,6 +1280,9 @@
         </form>
         <form id="product-delete" method="POST" action="{{ route('admin.catalog.products.destroy', $product) }}" class="hidden">
             @csrf @method('DELETE')
+        </form>
+        <form id="product-popularity-clear" method="POST" action="{{ route('admin.catalog.products.popularity.clear', $product) }}" class="hidden">
+            @csrf
         </form>
         {{-- The Variations tab's in-place fields belong to these forms, one
              per row, not to the product's, so saving the product never sends

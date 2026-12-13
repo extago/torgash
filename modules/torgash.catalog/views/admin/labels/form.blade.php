@@ -11,6 +11,7 @@
             'operator' => $r['operator'] ?? 'gte',
             'value' => $r['field'] === 'category' ? '' : ($r['value'] ?? ''),
             'feature_id' => $r['feature_id'] ?? '',
+            'days' => $r['days'] ?? 30,
             'category_ids' => $r['field'] === 'category' ? ($r['value'] ?? []) : [],
         ])->values();
         $featureValuesMap = $features->mapWithKeys(fn ($f) => [
@@ -44,6 +45,7 @@
             'rrp' => __('Priced below the RRP'),
             'views' => __('Views'),
             'sales' => __('Units sold, all time'),
+            'orders' => __('Orders in the last days'),
         ];
     @endphp
 
@@ -57,7 +59,7 @@
               match: '{{ old('match', $label->conditions['match'] ?? 'all') }}',
               rules: {{ \Illuminate\Support\Js::from($initialRules) }},
               featureValues: {{ \Illuminate\Support\Js::from($featureValuesMap) }},
-              addRule() { this.rules.push({ field: 'price', operator: 'gte', value: '', feature_id: '', category_ids: [] }) },
+              addRule() { this.rules.push({ field: 'price', operator: 'gte', value: '', feature_id: '', category_ids: [], days: 30 }) },
               removeRule(i) { this.rules.splice(i, 1) },
               sizeList: '{{ old('size_list', $label->size_list ?? 'sm') }}',
               sizeDetail: '{{ old('size_detail', $label->size_detail ?? 'sm') }}',
@@ -366,7 +368,7 @@
                                         @endforeach
                                     </select>
 
-                                    <template x-if="['price', 'stock', 'age_days', 'discount', 'views', 'sales'].includes(rule.field)">
+                                    <template x-if="['price', 'stock', 'age_days', 'discount', 'views', 'sales', 'orders'].includes(rule.field)">
                                         <div class="flex gap-2 items-center">
                                             <select :name="'rules['+i+'][operator]'" x-model="rule.operator" class="select select-bordered">
                                                 <option value="eq">=</option>
@@ -378,7 +380,18 @@
                                             </select>
                                             <input type="number" step="any" :name="'rules['+i+'][value]'" x-model="rule.value"
                                                    class="input input-bordered w-28"
-                                                   :placeholder="{ price: @js(__('amount')), age_days: @js(__('days')), discount: @js(__('percent')), views: @js(__('count')), sales: @js(__('count')) }[rule.field] || @js(__('pcs'))">
+                                                   :placeholder="{ price: @js(__('amount')), age_days: @js(__('days')), discount: @js(__('percent')), views: @js(__('count')), sales: @js(__('count')), orders: @js(__('count')) }[rule.field] || @js(__('pcs'))">
+                                        </div>
+                                    </template>
+                                    <template x-if="rule.field === 'orders'">
+                                        <div class="flex flex-wrap gap-2 items-center">
+                                            <span class="text-sm">{{ __('in the last') }}</span>
+                                            <input type="number" min="1" max="{{ \Torgash\Catalog\Models\Label::ORDERS_MAX_DAYS }}" step="1"
+                                                   :name="'rules['+i+'][days]'" x-model="rule.days" class="input input-bordered w-24">
+                                            <span class="text-sm">{{ __('days, today included') }}</span>
+                                            <span class="text-xs opacity-60 basis-full">
+                                                {{ __('How many times it was bought — an order counts once, whatever the quantity. Read from the popularity history, which is kept from the moment such a label exists: earlier orders are not in it.') }}
+                                            </span>
                                         </div>
                                     </template>
                                     <template x-if="rule.field === 'discount'">
