@@ -1,0 +1,14 @@
+{
+    "name": "No links at all",
+    "about": "Any link to a site that is not on the allowed list is spam by itself: refused, kept in the list, a ban on the second attempt.",
+    "icon": "unlink",
+    "actions": {
+        "antispam_answer": "notice",
+        "antispam_ban_after": 2
+    },
+    "rules": {
+        "foreign_link": {
+            "score": 100
+        }
+    }
+}

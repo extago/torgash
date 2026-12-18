@@ -38,7 +38,7 @@ class ReviewController extends Controller
             return back()->withErrors($e->errors())->withInput();
         }
 
-        return back()->with('status', $review->status === $review::PUBLISHED
+        return back()->with('status', $review?->status === Review::PUBLISHED
             ? __('Thank you! Your review is now on the page.')
             : __('Thank you! Your review will appear once it has been checked.'));
     }
@@ -59,7 +59,7 @@ class ReviewController extends Controller
             return back()->withErrors($e->errors())->withInput();
         }
 
-        return back()->with('status', $reply->status === Review::PUBLISHED
+        return back()->with('status', $reply?->status === Review::PUBLISHED
             ? __('Your answer is on the page.')
             : __('Your answer will appear once it has been checked.'));
     }

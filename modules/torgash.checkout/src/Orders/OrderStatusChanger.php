@@ -20,7 +20,7 @@ use Torgash\Checkout\Models\OrderStatus;
  */
 class OrderStatusChanger
 {
-    public function __construct(protected OrderStock $stock) {}
+    public function __construct(protected OrderStock $stock, protected OrderUses $uses) {}
 
     /**
      * Returns the order, saved. Announcing is part of the job, not the caller's
@@ -63,6 +63,9 @@ class OrderStatusChanger
             }
 
             $order->update(['status' => $to->code, 'stock_deducted' => $deducted, 'items' => $items]);
+
+            // A cancelled order gives its coupon's and promotions' uses back.
+            $this->uses->follow($order);
         });
 
         if ($from?->code !== $to->code) {

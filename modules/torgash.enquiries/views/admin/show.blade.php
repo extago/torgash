@@ -11,6 +11,8 @@
     $since = $enquiry->waitingSince();
     $overdue = $enquiry->isOverdue();
     $isMine = $enquiry->manager_id === auth()->id();
+    // Somebody who catches spam is installed and listening (torgash.guard).
+    $canMarkSpam = $enquiry->status !== Status::REJECTED && hook_filter('core.form.can_mark_spam', false);
     $person = trim(hook_filter('enquiries.admin.person', '', ['enquiry' => $enquiry]));
 @endphp
 
@@ -58,6 +60,9 @@
                     @else
                         <li><button form="close-enquiry"><x-icon name="lock" /> {{ __('Close the conversation') }}</button></li>
                     @endif
+                    @if ($canMarkSpam)
+                        <li><button form="spam-enquiry"><x-icon name="shield-x" /> {{ __('This is spam') }}</button></li>
+                    @endif
                     <li class="menu-title p-0 my-1"><span class="border-t border-base-300 block"></span></li>
                     <li><button form="delete-enquiry" class="text-error"><x-icon name="trash-2" /> {{ __('Delete') }}</button></li>
                 </ul>
@@ -81,6 +86,9 @@
         <div class="hidden">
         <form method="POST" action="{{ route('admin.enquiries.close', $enquiry) }}" id="close-enquiry">@csrf</form>
         <form method="POST" action="{{ route('admin.enquiries.reopen', $enquiry) }}" id="reopen-enquiry">@csrf</form>
+        @if ($canMarkSpam)
+            <form method="POST" action="{{ route('admin.enquiries.spam', $enquiry) }}" id="spam-enquiry">@csrf</form>
+        @endif
         <form method="POST" action="{{ route('admin.enquiries.destroy', $enquiry) }}" id="delete-enquiry"
               data-confirm="{{ __('Delete this enquiry?') }}">
             @csrf @method('DELETE')

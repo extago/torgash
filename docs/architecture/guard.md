@@ -274,3 +274,46 @@ the one that goes looking afterwards have to mean the same thing.
 **Putting a change back is all its fields or none** (`AuditController`, one
 transaction). The value may have been taken by another row since, which is a
 sentence for the manager and not a 500.
+
+### The antispam
+
+Bots solve the sum now, so what is judged is what they WRITE
+(`Torgash\Guard\Antispam`, its own screen under Security). It answers
+`core.form.check`, after the CAPTCHA (a wrong sum is sent again and must not be
+read twice), so every form that asks `FormGuard` is covered.
+
+- **A score, never one rule** (`Judge`): a link is normal (the shop's own
+  address is never counted, the aggregators are a list), English is normal,
+  capitals are normal; together they are an advert. `Judge` only reads, which is
+  what lets the screen try a message.
+- **Two thresholds.** Doubtful is HELD for a person: never refused, never banned.
+  Spam costs what the shop chose: the answer (silent or said), the ban (never, at
+  once, after N, for how many hours), whether it is kept. Nothing doubtful is
+  lost in silence: with no list to hold it in, or from a form that cannot be
+  restored, it goes through.
+- **What a form gives** is `about` of `FormGuard::check()`: `fields` (what was
+  typed, under its labels) and `restore` (a closure returning the whole row as a
+  plain array). "Not spam" hands that row back through `core.form.restore`; the
+  form creates it under its own date and author and returns its address. A form
+  that gives no `fields` is read from the request (`Judge::fields()`).
+- **`trap` means "answer as accepted, write nothing"**, whoever decided it: a
+  check asks for it with `['silent' => true, 'by' => …]`. Every `Submit` returns
+  null then. Never on a `keep` form: an order cannot be faked, and the checkout
+  is not read at all.
+- **Its ban is `decided`** (`Blocks::block()`): enforced while the guard itself only
+  watches, since the shop said so; not with blocking off, not for a signed-in
+  request, not for a private address. It is reason `spam`, outside the shared
+  counter, and the refusal (`by: antispam`) is not counted as a refused form too.
+- **Rules are stored as DIFFERENCES from the factory** (`Rules::save()`), so a
+  longer list in an update reaches a shop that never edited it. A set
+  (`presets/antispam/*.json`, or the shop's own saved one) keeps what stood
+  before in `antispam_before`. Settings, so all of it is in the audit.
+- "This is spam" on an enquiry: the owner of the form asks
+  `core.form.can_mark_spam` and announces `core.form.marked_spam`; the text's hash
+  is what catches the next one. The enquiry is rejected, not deleted.
+
+**Scanner addresses** (`Blocking\Probes`) are a fifth counted signal, only after a
+404, and narrower than core's `StrayAddress`: a missing picture must not ban the
+customer looking at the page, and `index.php` is the old shop's address in half
+the search engines. A search engine's address is recognised by DNS both ways
+(`SearchBots`), asked only when a block is about to be written.

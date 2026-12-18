@@ -57,10 +57,16 @@ class BrandsController extends Controller
             return $listing->count($scope, $request);
         }
 
+        $text = Str::limit(Markdown::fromHtml((string) $brand->t('description')), 160);
+
         page_meta()
             ->set([
                 'title' => $brand->display(),
-                'description' => Str::limit(Markdown::fromHtml((string) $brand->t('description')), 160),
+                // A brand with no text of its own still says what the page is,
+                // as a category does.
+                'description' => $text !== '' ? $text : __(':brand at :shop: prices, specifications and availability.', [
+                    'brand' => $brand->display(), 'shop' => current_storefront()?->name,
+                ]),
                 'image' => (string) $brand->logoUrl(),
             ])
             ->describe($brand);

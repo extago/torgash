@@ -137,6 +137,11 @@ class EnquiriesServiceProvider extends ServiceProvider
             Submit::FORM => 'Enquiries and callbacks',
         ]);
 
+        // A message held as doubtful turned out to be a person's.
+        hook_listen('core.form.restore', fn (mixed $done, array $context) => $done ?: ($context['form'] === Submit::FORM
+            ? route('admin.enquiries.show', app(Submit::class)->restore($context['data']))
+            : $done));
+
         // Each kind can ask its contact to be confirmed by a code (PLAN §44)
         // — one entry per kind, because a callback carries a phone and "tell
         // me when it is back" may carry only an email. A phone first where a

@@ -36,7 +36,8 @@ class Listening
         foreach (RuleAction::where('type', 'telegram')->with('rule')->get() as $action) {
             $token = (string) $action->config('token', '');
 
-            if ($token === '' || (array) $action->config('buttons', []) === []) {
+            // A link is opened by Telegram itself: nothing to listen for.
+            if ($token === '' || Buttons::pressable((array) $action->config('buttons', [])) === []) {
                 continue;
             }
 

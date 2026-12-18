@@ -85,6 +85,7 @@ class Order extends Model
     protected function casts(): array
     {
         return [
+            'uses_returned' => 'bool',
             'items' => 'array',
             'client' => 'array',
             'shipping_details' => 'array',

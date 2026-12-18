@@ -40,7 +40,7 @@ class ShopReviewController extends Controller
     {
         $review = $submit->handle($request);
 
-        return redirect()->route('shopreviews.index')->with('status', $review->status === ShopReview::PUBLISHED
+        return redirect()->route('shopreviews.index')->with('status', $review?->status === ShopReview::PUBLISHED
             ? __('Thank you! Your review is on the page.')
             : __('Thank you! Your review will appear once the shop has read it.'));
     }

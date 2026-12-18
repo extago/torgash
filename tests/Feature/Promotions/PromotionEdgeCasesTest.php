@@ -107,6 +107,31 @@ class PromotionEdgeCasesTest extends TestCase
         $this->assertSame(1, $promotion->fresh()->used_count);
     }
 
+    public function test_a_cancelled_order_gives_the_promotion_back_and_a_reopened_one_takes_it(): void
+    {
+        $promotion = $this->percentOffEverything(10);
+        $promotion->update(['usage_limit' => 1, 'once_per_customer' => true]);
+
+        $this->place(qty: 1);
+        $order = Order::latest('id')->firstOrFail();
+        $move = fn (string $to) => app(\Torgash\Checkout\Orders\OrderStatusChanger::class)
+            ->change($order->fresh(), \Torgash\Checkout\Models\OrderStatus::findOrFail($to));
+
+        $this->assertNotNull($order->customer_ref);
+        $this->assertFalse($promotion->fresh()->usableBy(null, $order->customer_ref));
+
+        $move('cancelled');
+        $this->assertSame(0, $promotion->fresh()->used_count);
+        $this->assertTrue($promotion->fresh()->usableBy(null, $order->customer_ref), 'once per customer: that once never happened');
+
+        $move('declined');
+        $this->assertSame(0, $promotion->fresh()->used_count);
+
+        $move('open');
+        $this->assertSame(1, $promotion->fresh()->used_count);
+        $this->assertFalse($promotion->fresh()->usableBy(null, $order->customer_ref));
+    }
+
     // ------------------------------------------------------------- the arithmetic
 
     /** Money that does not divide evenly: the lines must still add up to the total. */

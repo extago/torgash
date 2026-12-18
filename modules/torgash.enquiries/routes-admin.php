@@ -12,6 +12,7 @@ Route::post('/{enquiry}/messages', [EnquiriesController::class, 'reply'])->name(
 Route::patch('/{enquiry}/status', [EnquiriesController::class, 'setStatus'])->name('status');
 Route::patch('/{enquiry}/manager', [EnquiriesController::class, 'setManager'])->name('manager');
 Route::post('/{enquiry}/take', [EnquiriesController::class, 'take'])->name('take');
+Route::post('/{enquiry}/spam', [EnquiriesController::class, 'spam'])->name('spam');
 Route::post('/{enquiry}/close', [EnquiriesController::class, 'close'])->name('close');
 Route::post('/{enquiry}/reopen', [EnquiriesController::class, 'reopen'])->name('reopen');
 Route::delete('/{enquiry}', [EnquiriesController::class, 'destroy'])->name('destroy');

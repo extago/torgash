@@ -19,10 +19,18 @@ use Symfony\Component\HttpFoundation\Response;
  * about the past that has to survive. This is a rule about shape, computed the
  * same way for every address, and a table of it would be infinite.
  *
- * Off by default, and each part switchable on its own. Lower-casing in
- * particular is a decision, not a fix: a shop whose slugs were imported with
- * capitals in them would 301 every one of its own live URLs to a 404. So the
- * three switches, and the redirect only ever fires when the result differs.
+ * Off by default, and each part switchable on its own; the redirect only ever
+ * fires when the result differs.
+ *
+ * **Lower-casing waits for a 404** ({@see lowercase()}, asked by the renderer
+ * in bootstrap/app.php after the redirect table). Done up front it rewrote
+ * addresses where a capital MEANS something — the key of a shared wishlist, of
+ * a gift card, of "stop these letters", a slug imported with capitals — and
+ * sent working links to a 404 (a live shop, 2026-12-18). An address that
+ * answers as typed is never touched.
+ *
+ * These 301s are not for the browser to keep: one without Cache-Control is
+ * remembered for good, so a switch turned off went on redirecting.
  *
  * GET and HEAD only, and never under /admin or /api: a 301 on a POST loses the
  * body, and a machine's address is not the shop's to tidy.
@@ -43,7 +51,7 @@ class NormaliseUrl
         }
 
         if ($target = $this->target($request)) {
-            return redirect($target, 301);
+            return self::to($target);
         }
 
         return $next($request);
@@ -83,9 +91,7 @@ class NormaliseUrl
             return null;
         }
 
-        $original = $request->getRequestUri();
-        $path = (string) parse_url($original, PHP_URL_PATH);
-        $query = (string) parse_url($original, PHP_URL_QUERY);
+        [$path, $query] = self::parts($request);
         $normalised = $path;
 
         if (setting('core', 'url_collapse_slashes', false)) {
@@ -97,10 +103,6 @@ class NormaliseUrl
             $normalised = $normalised === '' ? '/' : $normalised;
         }
 
-        if (setting('core', 'url_lowercase', false)) {
-            $normalised = mb_strtolower($normalised);
-        }
-
         if ($normalised === $path) {
             return null;
         }
@@ -109,5 +111,36 @@ class NormaliseUrl
         // the storefront is resolved, and a shop with several domains would
         // otherwise send every visitor to whichever one APP_URL names.
         return $request->getSchemeAndHttpHost().$normalised.($query === '' ? '' : '?'.$query);
+    }
+
+    /** Where an address that was NOT FOUND goes when it has capitals in it, or null. */
+    public static function lowercase(Request $request): ?Response
+    {
+        if (! $request->isMethodSafe() || $request->is('admin', 'admin/*', 'api/*') || ! setting('core', 'url_lowercase', false)) {
+            return null;
+        }
+
+        [$path, $query] = self::parts($request);
+        // Only the letters as typed: what is percent-encoded stays as it is.
+        $lower = (string) preg_replace_callback('/%[0-9a-f]{2}|[A-Z]+/i', fn (array $m) => $m[0][0] === '%' ? $m[0] : strtolower($m[0]), $path);
+
+        return $lower === $path ? null
+            : self::to($request->getSchemeAndHttpHost().$lower.($query === '' ? '' : '?'.$query));
+    }
+
+    protected static function to(string $target): Response
+    {
+        return redirect($target, 301, ['Cache-Control' => 'no-cache, private']);
+    }
+
+    /**
+     * Path and query cut by hand: parse_url() reads `//catalog` as a HOST and
+     * finds no path at all, which sent it to the home page.
+     *
+     * @return array{0: string, 1: string}
+     */
+    protected static function parts(Request $request): array
+    {
+        return array_pad(explode('?', $request->getRequestUri(), 2), 2, '');
     }
 }

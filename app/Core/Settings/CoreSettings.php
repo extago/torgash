@@ -446,7 +446,7 @@ class CoreSettings
                 'type' => 'checkbox',
                 'default' => false,
                 'label' => 'Redirect addresses with capitals to lower case',
-                'help' => 'Only switch this on when every address in the shop is lower case: if any slug was imported with a capital letter in it, this redirects that page to a 404.',
+                'help' => 'Only an address that was not found is sent to its lower-case form. One that opens as typed — a shared wishlist, a gift card, a page with capitals in its address — is left alone.',
             ],
             [
                 'key' => '_g_agents',

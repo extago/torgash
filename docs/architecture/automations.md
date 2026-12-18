@@ -192,3 +192,9 @@ of enabled rules with buttons only) or by Telegram's call (a route outside
 `web`; the proof is the secret header, never the address). The bot's token in
 `m_automations_telegram_bots` is encrypted and the row is found by its hash;
 nothing built from a Bot API response is printed without `Bot::mask()`.
+
+**A LINK button is not an act** (`open||`, `Buttons::links()`): it opens the
+subject's admin page (`Subject::refs()`), Telegram handles it alone — no
+`Message` row, no listening bot, no linked account — and it stays after another
+button was pressed. An address Telegram refuses (localhost) goes as text. A
+message about several products has no one page, so it gets no link.

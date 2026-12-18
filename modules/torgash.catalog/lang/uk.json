@@ -1363,5 +1363,6 @@
     "Orders in the last days": "Замовлень за останні дні",
     "in the last": "за останні",
     "days, today included": "дн., включно з сьогоднішнім",
-    "How many times it was bought — an order counts once, whatever the quantity. Read from the popularity history, which is kept from the moment such a label exists: earlier orders are not in it.": "Скільки разів товар купили — замовлення рахується один раз, скільки б штук у ньому не було. Береться з історії популярності, яка ведеться з моменту появи такої мітки: раніших замовлень у ній немає."
+    "How many times it was bought — an order counts once, whatever the quantity. Read from the popularity history, which is kept from the moment such a label exists: earlier orders are not in it.": "Скільки разів товар купили — замовлення рахується один раз, скільки б штук у ньому не було. Береться з історії популярності, яка ведеться з моменту появи такої мітки: раніших замовлень у ній немає.",
+    ":brand at :shop: prices, specifications and availability.": ":brand у :shop: ціни, характеристики та наявність."
 }

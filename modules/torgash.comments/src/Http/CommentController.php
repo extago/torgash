@@ -28,7 +28,7 @@ class CommentController extends Controller
             (int) $request->input('target_id', 0),
         );
 
-        return back()->with('status', $comment->status === Comment::APPROVED
+        return back()->with('status', $comment?->status === Comment::APPROVED
             ? __('Thank you — your comment is published.')
             : __('Thank you — your comment will appear once it has been checked.'));
     }

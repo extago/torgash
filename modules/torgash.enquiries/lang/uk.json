@@ -310,5 +310,7 @@
     "IP address and browser of an enquiry": "IP-адреса й браузер у зверненні",
     "{1}:n more enquiry from here|[2,*]:n more enquiries from here": "{1}ще :n звернення звідси|[2,4]ще :n звернення звідси|[5,*]ще :n звернень звідси",
     "Block this address": "Заблокувати адресу",
-    "Enquiry #:id": "Звернення №:id"
+    "Enquiry #:id": "Звернення №:id",
+    "This is spam": "Це спам",
+    "Marked as spam: the enquiry is rejected, and the same text will be caught from now on.": "Позначено як спам: заявку відхилено, а такий самий текст тепер буде спіймано."
 }

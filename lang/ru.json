@@ -488,7 +488,7 @@
     "Redirect //double//slashes": "Перенаправлять //двойные//слеши",
     "A mistyped or badly built link with repeated slashes answers 200 today. This sends it to the single-slash address instead.": "Опечатка или неверно собранная ссылка с повторяющимися слешами сейчас отвечает 200. С этой настройкой она перенаправляется на адрес с одинарными слешами.",
     "Redirect addresses with capitals to lower case": "Перенаправлять адреса с заглавными в нижний регистр",
-    "Only switch this on when every address in the shop is lower case: if any slug was imported with a capital letter in it, this redirects that page to a 404.": "Включайте, только если все адреса магазина в нижнем регистре: если хоть один слаг импортирован с заглавной буквой, эта настройка отправит его страницу на 404.",
+    "Only an address that was not found is sent to its lower-case form. One that opens as typed — a shared wishlist, a gift card, a page with capitals in its address — is left alone.": "На адрес строчными буквами отправляется только то, что не нашлось. Если ссылка открывается как есть — общий список избранного, подарочная карта, страница с заглавными в адресе, — она не меняется.",
     "AI agents and crawlers": "ИИ-агенты и краулеры",
     "Allowed": "Разрешено",
     "Not allowed": "Запрещено",
@@ -2071,5 +2071,6 @@
     "Unpacking and checking every file": "Распаковываю и проверяю каждый файл",
     "Finishing on the new code": "Завершаю на новом коде: миграции и модули",
     "Waiting for a queue worker": "Жду обработчик очереди",
-    "The update is running: a backup, then a minute or two of maintenance. This part of the page refreshes by itself — no need to reload.": "Идёт обновление: сначала резервная копия, потом минута-две техработ. Этот блок обновляется сам — перезагружать страницу не нужно."
+    "The update is running: a backup, then a minute or two of maintenance. This part of the page refreshes by itself — no need to reload.": "Идёт обновление: сначала резервная копия, потом минута-две техработ. Этот блок обновляется сам — перезагружать страницу не нужно.",
+    "page :page": "страница :page"
 }

@@ -25,10 +25,20 @@
     {
       "type": "telegram",
       "text": {
-        "en": "🔥 Large order {{ order.number }}: {{ order.total_formatted }}\n{{ order.customer_name }}, {{ order.phone }}\n{{ order.items_text }}\n{{ order.admin_url }}",
-        "ru": "🔥 Крупный заказ {{ order.number }}: {{ order.total_formatted }}\n{{ order.customer_name }}, {{ order.phone }}\n{{ order.items_text }}\n{{ order.admin_url }}",
-        "uk": "🔥 Велике замовлення {{ order.number }}: {{ order.total_formatted }}\n{{ order.customer_name }}, {{ order.phone }}\n{{ order.items_text }}\n{{ order.admin_url }}"
-      }
+        "en": "🔥 Large order {{ order.number }}: {{ order.total_formatted }}\n{{ order.customer_name }}, {{ order.phone }}\n{{ order.items_text }}",
+        "ru": "🔥 Крупный заказ {{ order.number }}: {{ order.total_formatted }}\n{{ order.customer_name }}, {{ order.phone }}\n{{ order.items_text }}",
+        "uk": "🔥 Велике замовлення {{ order.number }}: {{ order.total_formatted }}\n{{ order.customer_name }}, {{ order.phone }}\n{{ order.items_text }}"
+      },
+      "buttons": [
+        {
+          "label": {
+            "en": "Open the order in the admin",
+            "ru": "Открыть заказ в админке",
+            "uk": "Відкрити замовлення в адмінці"
+          },
+          "do": "open||"
+        }
+      ]
     }
   ]
 }

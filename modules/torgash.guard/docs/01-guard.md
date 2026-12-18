@@ -498,3 +498,45 @@ again.
 Pruning runs through the shop's scheduler, which needs `php artisan
 schedule:run` firing every minute (a Task Scheduler entry on Windows). Without
 it nothing is pruned and the table grows for ever; everything else works.
+
+## Antispam: reading what is written
+
+**Security → Antispam.** Bots have learned to solve a CAPTCHA, so this part reads
+the message itself: enquiries, callbacks, comments, reviews, buying in one click.
+
+Every sign adds points: a link to another site, a link that hides where it leads,
+nothing but a link, an alphabet the shop does not use, words about easy money,
+pieces of SQL. One sign proves nothing, a customer also sends links; several at
+once are an advert. Links to your own shop and to the sites on the list
+(marketplaces, price comparison) never count.
+
+- **From 50 points** a message is doubtful. It waits in the list, the sender sees the
+  usual thank-you. Works for enquiries and comments; from other forms it arrives.
+- **From 100** it is spam: it does not arrive. You choose what the sender is told,
+  whether the address is banned and for how long, and whether the text is kept.
+
+**Start with "Watch only"** for a week: everything arrives and the list shows what
+would have been caught. If no customer is in it, switch to "Protect".
+
+**"Not spam"** puts an enquiry or a comment where it was sent and lifts the ban.
+Pictures attached to a caught message are not kept. A review or a one-click order cannot
+be put back by itself: what was typed is in the list, contact the person.
+**"This is spam"** in an enquiry's menu teaches the same text to be caught.
+
+**Sets.** "Careful", "Strict" and "No links at all" change the actions and the built-in
+rules at once; your own rules stay. "Bring back what was before" undoes the last
+set, and the current state can be saved as a set of your own.
+
+**Your own rules** are words, phrases or regular expressions, one per line. "Try a
+message" shows the points without sending anything.
+
+**A ban** closes the whole shop to an address. Mobile operators give one address to
+many people, so ban only if the list alone is not enough.
+
+### Scanners
+
+Bots also try addresses your shop never had: `/.env`, `/wp-login.php`,
+`/backup.zip`. Each one that is not found counts towards the ordinary block
+(setting "Count scanner addresses"). Missing pictures and old links do not count,
+and real search engines are recognised and spared. It is still better stopped
+by the server (a firewall, CrowdSec): it does it without starting the shop.

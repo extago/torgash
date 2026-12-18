@@ -443,8 +443,7 @@ class StorefrontController extends Controller
             abort(404);
         }
 
-        return response(ProductText::render(hook_filter('catalog.product.view', $product)), 200)
-            ->header('Content-Type', 'text/plain; charset=utf-8');
+        return \App\Core\Seo\TextPage::respond(ProductText::render(hook_filter('catalog.product.view', $product)));
     }
 
     public function product(string $slug, Request $request)

@@ -1,0 +1,7 @@
+{
+    "name": "Careful protection",
+    "about": "Recommended. Obvious spam is told \"thank you, accepted\" and goes to the list; the doubtful is held there too. Nobody is banned.",
+    "icon": "shield-check",
+    "actions": {},
+    "rules": {}
+}

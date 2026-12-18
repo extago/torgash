@@ -288,6 +288,13 @@ refuses the order. **Statuses that mean "cancelled" are named in a setting,
 never "inventory_action = increase"**: `backordered` returns stock too, and a
 paid order waiting for a delivery must keep its payment and its points.
 
+**A cancelled order holds no uses** (`OrderUses`, 2026-12-18): entering a
+status named in `uses_return_statuses`, or the trash, gives back the use of its
+coupon and — through `checkout.order.uses_returned` / `uses_taken` — of its
+promotions ("once per customer" included); leaving it takes them again, past
+the limit if need be. `uses_returned` on the order makes each move count once;
+it is written past the model, so it is not a `checkout.order.changed`.
+
 **`torgash.points`** (PLAN §40.5): a ledger per customer (`m_points_ledger`,
 balance = sum on `m_points_accounts`, locked when spent), `m_points_orders`
 per order (planned `earn` shown as waiting, `earned` once credited on the

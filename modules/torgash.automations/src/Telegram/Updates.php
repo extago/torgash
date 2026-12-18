@@ -185,6 +185,9 @@ class Updates
 
         $this->answer($bot, $id, $result['summary']);
 
+        // The acts are over; the link to the page stays.
+        $links = Buttons::links((array) $message->buttons, $subject->refs([(int) $message->subject_id])[$message->subject_id]['url'] ?? null);
+
         try {
             $bot->call('editMessageText', [
                 'chat_id' => $message->chat_id,
@@ -192,7 +195,7 @@ class Updates
                 'text' => mb_substr($message->text."\n\n✅ <b>".e($button['label']).'</b> — '.e($user->name), 0, 4096),
                 'parse_mode' => 'HTML',
                 'disable_web_page_preview' => true,
-            ]);
+            ] + ($links !== [] ? ['reply_markup' => ['inline_keyboard' => $links]] : []));
         } catch (\Throwable $e) {
             // The act is done and written down; a message left with its
             // buttons is the smaller failure — pressing again answers "already".

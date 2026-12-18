@@ -146,6 +146,12 @@ class Blocks
             return null;
         }
 
+        // A search engine going through a shop's old addresses looks exactly
+        // like a scanner, and banning one takes the shop out of the search.
+        if ($signal === Signals::PROBE && app(SearchBots::class)->verified((string) $request->ip())) {
+            return null;
+        }
+
         return $this->block($ip, $signal, ['signals' => $counts]);
     }
 
@@ -170,12 +176,15 @@ class Blocks
         $ip = $this->subject($ip);
 
         $byHand = ($options['by_hand'] ?? false) === true;
+        // The shop has said "ban for this" (the antispam): applied while the
+        // guard itself only watches, but never to a private address.
+        $decided = ($options['decided'] ?? false) === true && $this->routable($ip);
         $existing = Block::where('ip', $ip)->first();
 
         // Already standing: nothing about it changes except what it has been
         // caught doing since. Re-blocking an address that is already blocked
         // would count a strike for every extra password it tries.
-        if ($existing && $existing->isActive() && ! $byHand) {
+        if ($existing && $existing->isActive() && ! $byHand && ! ($decided && ! $existing->isEnforced())) {
             $existing->forceFill([
                 'reason' => $signal,
                 'signals' => $options['signals'] ?? $existing->signals,
@@ -189,7 +198,7 @@ class Blocks
 
         $strikes = $existing ? $existing->strikes + 1 : 1;
         $routable = $this->routable($ip);
-        $mode = ($byHand || ($this->mode() === self::ON && $routable))
+        $mode = ($byHand || $decided || ($this->mode() === self::ON && $routable))
             ? Block::ENFORCED
             : Block::OBSERVED;
 

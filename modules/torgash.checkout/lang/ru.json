@@ -763,5 +763,8 @@
     "Placed without signing in, with this customer's email or phone": "Оформлены без входа, с почтой или телефоном этого покупателя",
     "Not in the account yet: the customer does not see them there. Tick the ones that are theirs.": "Их пока нет в учётной записи, и покупатель их там не видит. Отметьте те, что его.",
     "Attach to this account": "Привязать к этой учётной записи",
-    "Open on the storefront": "Открыть на витрине"
+    "Open on the storefront": "Открыть на витрине",
+    "Cancelled orders": "Отменённые заказы",
+    "Give the uses of a coupon and promotions back when an order moves into": "Возвращать использование купона и акций, когда заказ переходит в",
+    "A coupon or a promotion with a limit, or given once per customer, counts as not used by an order in one of these statuses or in the trash. An order taken out of them uses it again. Nothing ticked — only the trash gives it back.": "Купон или акция с лимитом, а также «один раз на покупателя» не считаются использованными заказом в одном из этих статусов или в корзине удалённых. Если заказ вернуть в работу, использование снова засчитается. Ничего не отмечено — возвращает только корзина удалённых."
 }

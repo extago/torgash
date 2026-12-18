@@ -30,10 +30,20 @@
     {
       "type": "telegram",
       "text": {
-        "en": "💸 Order {{ order.number }} is paid, {{ order.total_formatted }} — ready to ship\n{{ order.admin_url }}",
-        "ru": "💸 Заказ {{ order.number }} оплачен, {{ order.total_formatted }} — можно отгружать\n{{ order.admin_url }}",
-        "uk": "💸 Замовлення {{ order.number }} оплачено, {{ order.total_formatted }} — можна відвантажувати\n{{ order.admin_url }}"
-      }
+        "en": "💸 Order {{ order.number }} is paid, {{ order.total_formatted }} — ready to ship",
+        "ru": "💸 Заказ {{ order.number }} оплачен, {{ order.total_formatted }} — можно отгружать",
+        "uk": "💸 Замовлення {{ order.number }} оплачено, {{ order.total_formatted }} — можна відвантажувати"
+      },
+      "buttons": [
+        {
+          "label": {
+            "en": "Open the order in the admin",
+            "ru": "Открыть заказ в админке",
+            "uk": "Відкрити замовлення в адмінці"
+          },
+          "do": "open||"
+        }
+      ]
     }
   ]
 }

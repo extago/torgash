@@ -4,6 +4,7 @@ namespace Torgash\Pages\Http;
 
 use App\Core\Seo\AgentTraffic;
 use App\Core\Seo\RedirectManager;
+use App\Core\Seo\TextPage;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -49,7 +50,7 @@ class PageController extends Controller
 
         if ($page && $page->isVisible()) {
             if ($asText) {
-                return response(PageText::render($page), 200)->header('Content-Type', 'text/plain; charset=utf-8');
+                return TextPage::respond(PageText::render($page));
             }
 
             $this->describe($page);

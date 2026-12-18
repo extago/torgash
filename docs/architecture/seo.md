@@ -50,6 +50,8 @@ this file is the reasoning. Read it before changing anything it covers.
   `core.body_start` / `core.footer`. Address normalisation (`NormaliseUrl`) is
   a GLOBAL middleware — the `web` group runs only after a route matched, and
   `//page` matches nothing — with each of its three rules off by default.
+  Lower-casing is the exception: it waits for a 404 (`NormaliseUrl::lowercase()`),
+  because a capital may be part of a key in a link.
 - **A page's own metadata is COLUMNS on the entity**, never a table in the SEO
   module: `meta_title` / `meta_description` / `h1` (jsonb), `noindex`,
   `canonical_url` on products, categories, brands and pages. A meta description
@@ -140,6 +142,16 @@ this file is the reasoning. Read it before changing anything it covers.
   by a token these callers do not have. A page at a root address is a FALLBACK
   route and cannot carry route middleware, so it calls
   `App\Core\Seo\AgentTraffic::enforce()` instead of growing a second rule.
+  Answered ONLY through `App\Core\Seo\TextPage::respond()`, which adds
+  `X-Robots-Tag: noindex`: without it Yandex showed a live shop's `.md` copies
+  in its results beside the product pages, as duplicates (2026-12-18). Never close `.md`
+  in robots.txt: a crawler that cannot fetch the address never reads the header.
+- **`?page=2` is a page of its own**: its canonical points at itself, so
+  `PageMeta` adds "— page 2" to its title (before the shop's name) and its
+  description — no controller does. Parameters that change only the LOOK of a
+  listing (`per_page`, `view`, `sort`) are dropped by the canonical and named
+  for Yandex in robots.txt as `Clean-param`; a module adds its own through
+  `core.robots.clean_params`.
 - **`Torgash\Catalog\Seo\ProductFacts` is what is TRUE about a product for a
   machine; `ProductText` and `ProductSchema` only print it.** Both answer for
   NOBODY IN PARTICULAR (`publicPrice()`, never `effectivePrice()`), and stock is

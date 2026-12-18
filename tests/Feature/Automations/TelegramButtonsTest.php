@@ -36,6 +36,9 @@ class TelegramButtonsTest extends TestCase
     /** @var list<array<string, mixed>> what the next getUpdates answers with */
     protected array $updates = [];
 
+    /** Telegram refusing a link's address, as it does for a shop on localhost. */
+    protected bool $refuseLinks = false;
+
     protected Product $product;
 
     protected User $ivan;
@@ -48,6 +51,10 @@ class TelegramButtonsTest extends TestCase
         Http::fake(function (HttpRequest $request) {
             $method = basename(parse_url($request->url(), PHP_URL_PATH));
             $this->calls[] = ['method' => $method, 'data' => $request->data()];
+
+            if ($this->refuseLinks && str_contains((string) json_encode($request->data()['reply_markup'] ?? []), '"url"')) {
+                return Http::response(['ok' => false, 'description' => "Bad Request: inline keyboard button URL 'http://localhost' is invalid: Wrong HTTP URL"], 400);
+            }
 
             return Http::response(['ok' => true, 'result' => match ($method) {
                 'sendMessage' => ['message_id' => 9001],
@@ -244,6 +251,76 @@ class TelegramButtonsTest extends TestCase
 
         // Not a screen for a customer.
         $this->actingAs(User::factory()->create())->get('http://localhost/admin/automations/telegram')->assertForbidden();
+    }
+
+    public function test_a_link_button_opens_the_order_in_the_admin_and_needs_nobody_listening(): void
+    {
+        $rule = $this->linkRule([['label' => 'Open the order', 'do' => 'open||']]);
+        $order = $this->run_($rule);
+        $url = route('admin.orders.show', $order->order_number);
+
+        $this->assertSame([[['text' => 'Open the order', 'url' => $url]]], $this->last('sendMessage')['reply_markup']['inline_keyboard']);
+        $this->assertSame(0, Message::count(), 'nothing to press, nothing to remember');
+        $this->assertCount(0, Listening::bots());
+    }
+
+    public function test_the_link_stays_after_another_button_was_pressed(): void
+    {
+        $this->link($this->ivan, 777);
+        $order = $this->run_($this->linkRule([['label' => 'Open', 'do' => 'open||'], ['label' => 'Take it', 'do' => 'set_manager|manager_id|@me']]));
+        $message = Message::latest('id')->firstOrFail();
+        $link = [['text' => 'Open', 'url' => route('admin.orders.show', $order->order_number)]];
+
+        $this->assertSame([[['text' => 'Take it', 'callback_data' => 'ta:'.$message->id.':1']], $link], $this->last('sendMessage')['reply_markup']['inline_keyboard']);
+
+        $this->press($message, 1, from: 777);
+
+        $this->assertSame($this->ivan->id, $order->fresh()->manager_id);
+        $this->assertSame([$link], $this->last('editMessageText')['reply_markup']['inline_keyboard']);
+    }
+
+    public function test_an_address_telegram_refuses_as_a_button_goes_as_text(): void
+    {
+        $this->refuseLinks = true;
+        $order = $this->run_($this->linkRule([['label' => 'Open', 'do' => 'open||']]));
+
+        $sent = $this->last('sendMessage');
+        $this->assertArrayNotHasKey('reply_markup', $sent);
+        $this->assertStringContainsString('Open: '.route('admin.orders.show', $order->order_number), $sent['text']);
+        $this->assertSame(RuleRun::SENT, RuleRun::latest('id')->firstOrFail()->status);
+    }
+
+    public function test_a_link_left_without_words_gets_them_and_the_ready_rules_carry_it(): void
+    {
+        $this->assertSame([['label' => __('Open in the admin'), 'do' => 'open||']],
+            \Torgash\Automations\Telegram\Buttons::clean([['label' => '', 'do' => 'open||']], 'order'));
+
+        $payload = \Torgash\Automations\RulePresets::payload('01-new-order');
+        $rule = \Torgash\Automations\RuleTemplate::import($payload, []);
+        $this->assertEquals([['label' => 'Open the order in the admin', 'do' => 'open||']], $rule->actions->first()->config('buttons'));
+    }
+
+    /** @param  list<array{label: string, do: string}>  $buttons */
+    protected function linkRule(array $buttons): Rule
+    {
+        $rule = Rule::create(['name' => 'Link', 'event' => 'checkout.order_placed', 'enabled' => true, 'delay_minutes' => 0]);
+        $rule->actions()->create(['type' => 'telegram', 'position' => 0, 'config' => [
+            'token' => self::TOKEN, 'chat_id' => '-100500', 'text' => 'Order {{ order.number }}', 'buttons' => $buttons,
+        ]]);
+
+        return $rule;
+    }
+
+    protected function run_(Rule $rule): Order
+    {
+        $order = Order::create([
+            'order_number' => 'TG-L'.random_int(10000, 99999), 'customer_name' => 'Buyer', 'email' => 'buyer@example.test',
+            'currency_code' => 'USD', 'subtotal' => 0, 'shipping_cost' => 0, 'total' => 0, 'status' => 'new', 'stock_deducted' => false, 'items' => [],
+        ])->fresh();
+
+        (new RunRule($rule->id, $order->id, 'checkout.order_placed', [], 'send-'.$order->id))->handle();
+
+        return $order;
     }
 
     /** A rule's message with three buttons, sent about a new order. @return array{0: Order, 1: Message} */

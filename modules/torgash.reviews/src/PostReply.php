@@ -40,7 +40,7 @@ class PostReply
      *
      * @throws ValidationException
      */
-    public function fromCustomer(Request $request, Review $review): Review
+    public function fromCustomer(Request $request, Review $review): ?Review
     {
         $user = $request->user();
 
@@ -56,6 +56,11 @@ class PostReply
         }
 
         if ($stop = $this->guard->check($request, \App\Core\Access\AccountContact::label($user), self::FORM)) {
+            // Answered as accepted, written nowhere.
+            if ($stop['reason'] === 'trap') {
+                return null;
+            }
+
             throw ValidationException::withMessages(['reply' => $stop['message'] ?? __('Please try again in a moment.')]);
         }
 

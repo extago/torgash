@@ -79,7 +79,14 @@ class Submit
         $values = $this->validated($request, $kind, $fields);
         $identity = $this->identity($values);
 
-        if ($refusal = $this->guard->check($request, $identity, self::FORM)) {
+        // What the row would be, built only when asked for: by a check that
+        // holds a doubtful message instead of losing it, and by us below.
+        $attributes = fn (): array => $this->attributes($request, $kind, $fields, $values, $form, $context);
+
+        if ($refusal = $this->guard->check($request, $identity, self::FORM, array_filter([
+            'fields' => $this->typed($fields, $values),
+            'restore' => ($context['restorable'] ?? false) ? $attributes : null,
+        ]))) {
             // A trap hit is answered as a success and written nowhere; anything
             // else is a message the person has to see, so it comes back as a
             // validation error on the form they are looking at.
@@ -99,36 +106,7 @@ class Submit
             throw ValidationException::withMessages(['enquiry' => $unconfirmed]);
         }
 
-        $enquiry = Enquiry::create([
-            'kind' => $kind,
-            'status' => Status::NEW,
-            'name' => $values['name'] ?? null,
-            'phone' => $values['phone'] ?? null,
-            'email' => $values['email'] ?? null,
-            'subject_type' => $context['subject_type'] ?? null,
-            'subject_id' => $context['subject_id'] ?? null,
-            // The answers AND what they were asked under. The labels are the
-            // half that makes an enquiry from March still readable after the
-            // form has been edited — see Enquiry::answers().
-            'fields' => [
-                'values' => $values,
-                'labels' => $this->labels($fields, $form),
-                'options' => $this->optionLabels($fields, $form),
-                // The order they were asked in: jsonb keeps no key order (it
-                // sorts them), so without this list the inbox would read a
-                // form back alphabetically.
-                'order' => array_values(array_intersect([...array_column($fields, 'key'), 'consent'], array_keys($values))),
-            ],
-            // A form the shop built may name who handles what it brings.
-            'manager_id' => $form?->manager_id,
-            'cart' => $this->cartSnapshot(),
-            'customer_ref' => $this->customerRef($values),
-            'user_id' => auth()->id(),
-            'storefront_id' => current_storefront()?->id,
-            'locale' => app()->getLocale(),
-            'page_url' => $this->pageAddress($context['page_url'] ?? $request->headers->get('referer')),
-            ...app(ClientFacts::class)->capture($request),
-        ]);
+        $enquiry = Enquiry::create($attributes());
 
         // On the ENQUIRY, not on a message: what the person typed is stored
         // field by field on this row and is not copied into the thread, so the
@@ -160,6 +138,104 @@ class Submit
         // registry to also register with. Announced after the notification is
         // queued, so a rule that edits the enquiry cannot race the email that
         // quotes it.
+        hook_action('enquiries.enquiry.created', ['enquiry' => $enquiry]);
+
+        return $enquiry;
+    }
+
+    /**
+     * The whole row, as plain values: what `Enquiry::create()` takes now, or
+     * what a held message is created from later (`restore()`).
+     *
+     * @param  list<array<string, mixed>>  $fields
+     * @param  array<string, mixed>  $values
+     * @param  array<string, mixed>  $context
+     * @return array<string, mixed>
+     */
+    protected function attributes(Request $request, string $kind, array $fields, array $values, ?Form $form, array $context): array
+    {
+        return [
+            'kind' => $kind,
+            'status' => Status::NEW,
+            'name' => $values['name'] ?? null,
+            'phone' => $values['phone'] ?? null,
+            'email' => $values['email'] ?? null,
+            'subject_type' => $context['subject_type'] ?? null,
+            'subject_id' => $context['subject_id'] ?? null,
+            // The answers AND what they were asked under. The labels are the
+            // half that makes an enquiry from March still readable after the
+            // form has been edited — see Enquiry::answers().
+            'fields' => [
+                'values' => $values,
+                'labels' => $this->labels($fields, $form),
+                'options' => $this->optionLabels($fields, $form),
+                // The order they were asked in: jsonb keeps no key order (it
+                // sorts them), so without this list the inbox would read a
+                // form back alphabetically.
+                'order' => array_values(array_intersect([...array_column($fields, 'key'), 'consent'], array_keys($values))),
+            ],
+            // A form the shop built may name who handles what it brings.
+            'manager_id' => $form?->manager_id,
+            'cart' => $this->cartSnapshot(),
+            'customer_ref' => $this->customerRef($values),
+            'user_id' => auth()->id(),
+            'storefront_id' => current_storefront()?->id,
+            'locale' => app()->getLocale(),
+            'page_url' => $this->pageAddress($context['page_url'] ?? $request->headers->get('referer')),
+            ...app(ClientFacts::class)->capture($request),
+        ];
+    }
+
+    /**
+     * What was typed, under the labels it was asked under — what a check of
+     * the MEANING reads (`FormGuard::check()`, `about`).
+     *
+     * @param  list<array<string, mixed>>  $fields
+     * @param  array<string, mixed>  $values
+     * @return list<array{key: string, label: string, type: string, value: string}>
+     */
+    protected function typed(array $fields, array $values): array
+    {
+        $typed = [];
+
+        foreach ($fields as $field) {
+            $value = $values[$field['key']] ?? null;
+
+            if (is_scalar($value) && ! in_array($field['type'], ['select', 'radio', 'yes', 'number', 'date'], true)) {
+                $typed[] = [
+                    'key' => (string) $field['key'],
+                    'label' => (string) Kinds::localized($field['label'], $field['key']),
+                    'type' => (string) $field['type'],
+                    'value' => (string) $value,
+                ];
+            }
+        }
+
+        return $typed;
+    }
+
+    /**
+     * A message that was held and turned out to be a person's: created as it
+     * was sent, under its own date, and announced like any other.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    public function restore(array $attributes): Enquiry
+    {
+        // Whoever has been deleted since is not a reason to lose the message.
+        foreach (['user_id', 'manager_id'] as $key) {
+            if (! empty($attributes[$key]) && ! \App\Models\User::whereKey($attributes[$key])->exists()) {
+                $attributes[$key] = null;
+            }
+        }
+
+        if (! empty($attributes['storefront_id']) && ! \App\Models\Storefront::whereKey($attributes['storefront_id'])->exists()) {
+            $attributes['storefront_id'] = null;
+        }
+
+        $enquiry = Enquiry::create($attributes);
+
+        Notify::received($enquiry);
         hook_action('enquiries.enquiry.created', ['enquiry' => $enquiry]);
 
         return $enquiry;

@@ -442,6 +442,21 @@ class PromotionsServiceProvider extends ServiceProvider
             }
         });
 
+        // A cancelled or trashed order gives its uses back, a reopened one takes
+        // them again (checkout's OrderUses says which, once per move).
+        $count = function (Order $order, bool $back) {
+            $ids = DB::table('m_promotions_order_promotions')->where('order_id', $order->id)
+                ->whereNotNull('promotion_id')->distinct()->pluck('promotion_id');
+
+            if ($ids->isNotEmpty()) {
+                $query = Promotion::whereIn('id', $ids);
+                $back ? $query->where('used_count', '>', 0)->decrement('used_count') : $query->increment('used_count');
+                app(PromotionCache::class)->flush();
+            }
+        };
+        hook_listen('checkout.order.uses_returned', fn (array $context) => $count($context['order'], true));
+        hook_listen('checkout.order.uses_taken', fn (array $context) => $count($context['order'], false));
+
         // An edit of a placed order does NOT ask today's promotions again
         // (PLAN §40.10/3): what was granted stays on the lines it was granted
         // for, and only what left the order takes its share with it. Asking

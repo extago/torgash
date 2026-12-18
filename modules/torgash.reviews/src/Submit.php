@@ -34,7 +34,7 @@ class Submit
     /**
      * @throws ValidationException
      */
-    public function handle(Request $request, Product $product): Review
+    public function handle(Request $request, Product $product): ?Review
     {
         $user = $request->user();
 
@@ -48,6 +48,11 @@ class Submit
         // accounts are cheap to make in bulk, and this is what makes using
         // them slow.
         if ($stop = $this->guard->check($request, \App\Core\Access\AccountContact::label($user), self::FORM)) {
+            // Answered as accepted, written nowhere.
+            if ($stop['reason'] === 'trap') {
+                return null;
+            }
+
             throw ValidationException::withMessages(['review' => $stop['message'] ?? __('Please try again in a moment.')]);
         }
 

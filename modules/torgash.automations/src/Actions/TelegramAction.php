@@ -7,6 +7,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Torgash\Automations\Models\RuleAction;
 use Torgash\Automations\Models\RuleRun;
+use Torgash\Automations\Subjects\Subjects;
 use Torgash\Automations\Telegram\Bot;
 use Torgash\Automations\Telegram\Buttons;
 use Torgash\Automations\Telegram\Message;
@@ -67,12 +68,17 @@ class TelegramAction implements Action
         $buttons = array_values(array_filter((array) $action->config('buttons', []), 'is_array'));
         $kept = null;
 
-        if ($buttons !== []) {
+        // A link opens the subject's page; it needs no row to be pressed.
+        $subjectKey = (string) ($action->rule?->subjectKey() ?? 'order');
+        $links = count(Buttons::pressable($buttons)) === count($buttons) ? []
+            : Buttons::links($buttons, Subjects::get($subjectKey)?->refs([(int) $order->getKey()])[$order->getKey()]['url'] ?? null);
+
+        if (Buttons::pressable($buttons) !== []) {
             $kept = Message::create([
                 'bot_id' => Bot::for($token)->id,
                 'rule_id' => $action->rule_id,
                 'rule_name' => $action->rule?->name,
-                'subject' => (string) ($action->rule?->subjectKey() ?? 'order'),
+                'subject' => $subjectKey,
                 'subject_id' => $order->getKey(),
                 'chat_id' => $chat,
                 'text' => $text,
@@ -80,23 +86,38 @@ class TelegramAction implements Action
             ]);
         }
 
+        $keyboard = [...($kept ? Buttons::keyboard($kept->id, $buttons) : []), ...$links];
+        // `throw: false`: a refusal is an ANSWER, read below; only a connection
+        // that failed every time still throws.
+        $send = fn (string $text, array $keyboard) => Http::timeout((int) setting('torgash.automations', 'timeout') ?: 10)
+            ->connectTimeout(5)
+            ->retry(3, 500, fn (\Throwable $e) => $e instanceof ConnectionException, throw: false)
+            ->withoutRedirecting()
+            ->asJson()
+            ->post('https://api.telegram.org/bot'.$token.'/sendMessage', [
+                'chat_id' => $chat,
+                'text' => $text,
+                'parse_mode' => 'HTML',
+                'disable_web_page_preview' => true,
+            ] + ($keyboard !== [] ? ['reply_markup' => ['inline_keyboard' => $keyboard]] : []));
+
         try {
             // A connection that drops on the way (from some networks one in
             // forty does) is tried again at once, twice; what still fails is
             // handed back with `retry` and comes round again after the shop's
             // interval (RunRule). Only connection errors: a message Telegram
             // took but did not confirm in time would otherwise be sent twice.
-            $response = Http::timeout((int) setting('torgash.automations', 'timeout') ?: 10)
-                ->connectTimeout(5)
-                ->retry(3, 500, fn (\Throwable $e) => $e instanceof ConnectionException, throw: true)
-                ->withoutRedirecting()
-                ->asJson()
-                ->post('https://api.telegram.org/bot'.$token.'/sendMessage', [
-                    'chat_id' => $chat,
-                    'text' => $text,
-                    'parse_mode' => 'HTML',
-                    'disable_web_page_preview' => true,
-                ] + ($kept ? ['reply_markup' => ['inline_keyboard' => Buttons::keyboard($kept->id, $buttons)]] : []));
+            $response = $send($text, $keyboard);
+
+            // Telegram refuses the whole message over an address it does not
+            // take for a button (a shop on localhost): the address then goes
+            // as text, and the message arrives.
+            if ($links !== [] && $response->status() === 400 && preg_match('/button|url/i', (string) $response->json('description'))) {
+                $written = implode('', array_map(fn (array $row) => "\n".e($row[0]['text'].': '.$row[0]['url']), $links));
+                $text = mb_substr($text, 0, self::MAX_LENGTH - mb_strlen($written)).$written;
+                $kept?->update(['text' => $text]);
+                $response = $send($text, $kept ? Buttons::keyboard($kept->id, $buttons) : []);
+            }
 
             $detail = [
                 'url' => $shownUrl,

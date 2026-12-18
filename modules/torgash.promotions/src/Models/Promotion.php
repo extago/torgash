@@ -379,6 +379,7 @@ class Promotion extends Model implements HasMedia
             return ! DB::table('m_promotions_order_promotions')
                 ->join('m_checkout_orders', 'm_checkout_orders.id', '=', 'm_promotions_order_promotions.order_id')
                 ->where('m_promotions_order_promotions.promotion_id', $this->id)
+                ->where('m_checkout_orders.uses_returned', false) // a cancelled order used nothing
                 ->where('m_checkout_orders.user_id', $user->id)
                 ->exists();
         }
@@ -387,6 +388,7 @@ class Promotion extends Model implements HasMedia
             return ! DB::table('m_promotions_order_promotions')
                 ->join('m_checkout_orders', 'm_checkout_orders.id', '=', 'm_promotions_order_promotions.order_id')
                 ->where('m_promotions_order_promotions.promotion_id', $this->id)
+                ->where('m_checkout_orders.uses_returned', false) // a cancelled order used nothing
                 ->where('m_checkout_orders.customer_ref', $customerRef)
                 ->exists();
         }

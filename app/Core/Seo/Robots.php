@@ -59,6 +59,17 @@ class Robots
             $out = [...$out, ...($group['allowed'] ? [...$rules, 'Allow: /'] : ['Disallow: /']), ''];
         }
 
+        // Yandex's own line: parameters that change how a page looks and not
+        // what it is, so `?per_page=96` is not walked and listed as a page of
+        // its own. Each module names its own; other crawlers skip the line and
+        // go by the canonical.
+        $params = array_values(array_unique(array_filter(hook_filter('core.robots.clean_params', [], []))));
+
+        if ($params !== []) {
+            $out[] = 'Clean-param: '.implode('&', $params);
+            $out[] = '';
+        }
+
         foreach (self::sitemaps() as $sitemap) {
             $out[] = 'Sitemap: '.$sitemap;
         }

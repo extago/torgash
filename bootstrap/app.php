@@ -44,9 +44,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // A link is written on the shop's own address, whatever Host said.
         $middleware->append(\App\Core\Http\ForeignHost::class);
 
-        // One page, one address: a 301 off /page/, //page and /Page. GLOBAL
+        // One page, one address: a 301 off /page/ and //page. GLOBAL
         // rather than in the `web` group, because group middleware runs only
-        // after a route has matched — and `//catalog` or `/Catalog` matches
+        // after a route has matched — and `//catalog` matches
         // nothing, which is exactly the address that needs tidying. Appended,
         // so TrustProxies has already settled what the scheme is. Every part of
         // it is off until the shop switches it on.
@@ -123,6 +123,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
             $target = app(RedirectManager::class)->redirectFor($request);
 
-            return $target === null ? null : redirect($target, 301);
+            // Nobody knows the address: perhaps only its capitals are wrong.
+            return $target === null ? NormaliseUrl::lowercase($request) : redirect($target, 301);
         });
     })->create();

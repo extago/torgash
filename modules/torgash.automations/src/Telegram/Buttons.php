@@ -15,10 +15,16 @@ use Torgash\Automations\Jobs\RunRule;
  *
  * A choice is stored as `type|field|value`. `@me` in a manager's field is the
  * person who pressed.
+ *
+ * One choice is no act at all: `open` is a LINK to the subject's own page in
+ * the admin (`Subject::refs()`). Telegram opens it itself, so nothing is
+ * pressed, nobody has to be linked, and whoever follows it signs in as usual.
  */
 class Buttons
 {
     public const ME = '@me';
+
+    public const OPEN = 'open||';
 
     /** Telegram's own limits: a row reads badly past three, a label past ~30 characters. */
     public const MAX = 6;
@@ -30,7 +36,7 @@ class Buttons
      */
     public static function choices(string $subject): array
     {
-        $choices = [];
+        $choices = [self::OPEN => __('Open its page in the admin')];
 
         foreach (RunRule::actionsFor($subject) as $type => $class) {
             if ($type === 'note') {
@@ -82,6 +88,10 @@ class Buttons
             $label = trim((string) ($row['label'] ?? ''));
             $do = (string) ($row['do'] ?? '');
 
+            if ($label === '' && $do === self::OPEN) {
+                $label = __('Open in the admin');
+            }
+
             if ($label !== '' && isset($known[$do]) && count($buttons) < self::MAX) {
                 $buttons[] = ['label' => mb_substr($label, 0, 40), 'do' => $do];
             }
@@ -91,7 +101,38 @@ class Buttons
     }
 
     /**
-     * Telegram's `inline_keyboard` for a message row: two buttons to a line.
+     * The buttons that DO something when pressed — all but the links.
+     *
+     * @param  array<int, mixed>  $buttons
+     * @return array<int, array{label: string, do: string}>
+     */
+    public static function pressable(array $buttons): array
+    {
+        return array_filter($buttons, fn ($button) => is_array($button) && ($button['do'] ?? '') !== self::OPEN);
+    }
+
+    /**
+     * The link buttons as rows of their own; none when there is no page to
+     * open (a message about several products at once).
+     *
+     * @param  array<int, mixed>  $buttons
+     * @return list<list<array{text: string, url: string}>>
+     */
+    public static function links(array $buttons, ?string $url): array
+    {
+        if (! $url) {
+            return [];
+        }
+
+        return array_values(array_map(
+            fn (array $button) => [['text' => (string) $button['label'], 'url' => $url]],
+            array_filter($buttons, fn ($button) => is_array($button) && ($button['do'] ?? '') === self::OPEN),
+        ));
+    }
+
+    /**
+     * Telegram's `inline_keyboard` for a message row: two buttons to a line,
+     * each by its place in the message's own list.
      *
      * @param  list<array{label: string, do: string}>  $buttons
      * @return list<list<array{text: string, callback_data: string}>>
@@ -100,7 +141,7 @@ class Buttons
     {
         $keys = [];
 
-        foreach (array_values($buttons) as $index => $button) {
+        foreach (self::pressable(array_values($buttons)) as $index => $button) {
             $keys[] = ['text' => $button['label'], 'callback_data' => 'ta:'.$messageId.':'.$index];
         }
 

@@ -61,12 +61,7 @@
             'q' => $filters['q'] ?: null,
             'signal' => $filters['signal'] ?: null,
         ]));
-        $signals = [
-            \Torgash\Guard\Blocking\Signals::LOGIN,
-            \Torgash\Guard\Blocking\Signals::FORM,
-            \Torgash\Guard\Blocking\Signals::API,
-            \Torgash\Guard\Blocking\Signals::MANUAL,
-        ];
+        $signals = \Torgash\Guard\Blocking\Signals::ALL;
     @endphp
 
     {{-- The states as one row of tabs over the card, the screen's action at

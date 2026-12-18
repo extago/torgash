@@ -25,6 +25,10 @@ namespace Torgash\Guard\Blocking;
  * - `code` — a code that names nothing: a gift card guessed at
  *   (`core.code.failed`, announced by whoever issues such codes). A customer
  *   mistypes once or twice; the counter's threshold is not about them.
+ * - `probe` — an address only a scanner asks for (`Probes`), and only once it
+ *   was not found.
+ * - `spam` — a message the antispam caught. Not counted with the others: the
+ *   shop says after how many of THOSE an address is banned (Antispam screen).
  * - `manual` — somebody decided.
  */
 class Signals
@@ -37,10 +41,17 @@ class Signals
 
     public const CODE = 'code';
 
+    public const PROBE = 'probe';
+
+    public const SPAM = 'spam';
+
     public const MANUAL = 'manual';
 
-    /** Everything that is counted towards a block. `manual` is a decision, not a count. */
-    public const COUNTED = [self::LOGIN, self::FORM, self::API, self::CODE];
+    /** Everything that is counted towards a block. `manual` and `spam` are decisions, not a count. */
+    public const COUNTED = [self::LOGIN, self::FORM, self::API, self::CODE, self::PROBE];
+
+    /** Everything a row can say, for a filter. */
+    public const ALL = [...self::COUNTED, self::SPAM, self::MANUAL];
 
     /** In the reader's language, from a stored key. */
     public static function label(string $signal): string
@@ -50,6 +61,8 @@ class Signals
             self::FORM => __('Refused forms'),
             self::API => __('Unknown API tokens'),
             self::CODE => __('Wrong codes'),
+            self::PROBE => __('Scanner addresses'),
+            self::SPAM => __('Spam in forms'),
             self::MANUAL => __('Blocked by hand'),
             default => $signal,
         };

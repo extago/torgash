@@ -111,13 +111,24 @@ class FormGuard
      *
      * Returns a REASON rather than throwing, because the caller answers a
      * honeypot hit differently from a rate limit: the bot is told everything
-     * went fine, and the human is told to wait.
+     * went fine, and the human is told to wait. **`trap` means "answer as if
+     * it had been accepted and write nothing"**, whoever decided it.
      *
-     * @return array{reason: string, message: string}|null
+     * `$about` is what a module may judge the submission by, beyond the raw
+     * request, both optional:
+     * - `fields` — what was typed, as the person saw it: a list of
+     *   `{key, label, type, value}`;
+     * - `restore` — a closure returning everything needed to create the thing
+     *   later (a plain array). A form that gives one can have a doubtful
+     *   message HELD instead of lost, and answers `core.form.restore`
+     *   (`['form' =>, 'data' =>]`) with the address of what it created.
+     *
+     * @param  array{fields?: list<array<string, mixed>>, restore?: \Closure}  $about
+     * @return array{reason: string, message: string, by?: string}|null
      */
-    public function check(Request $request, ?string $identity, string $form = ''): ?array
+    public function check(Request $request, ?string $identity, string $form = '', array $about = []): ?array
     {
-        return $this->announced($request, $form, $identity, $this->refusal($request, $identity, $form));
+        return $this->announced($request, $form, $identity, $this->refusal($request, $identity, $form, $about));
     }
 
     /**
@@ -161,6 +172,9 @@ class FormGuard
                 'form' => $form,
                 'reason' => $refusal['reason'],
                 'identity' => $identity,
+                // Which check refused, when it said: one that counts its own
+                // refusals is not counted a second time as a refused form.
+                'by' => $refusal['by'] ?? null,
             ]);
         }
 
@@ -168,7 +182,7 @@ class FormGuard
     }
 
     /** @return array{reason: string, message: string}|null */
-    protected function refusal(Request $request, ?string $identity, string $form): ?array
+    protected function refusal(Request $request, ?string $identity, string $form, array $about = []): ?array
     {
         if (trim((string) $request->input(self::TRAP, '')) !== '') {
             // Nothing is written and nothing is said. A bot that learns which
@@ -191,20 +205,35 @@ class FormGuard
             return ['reason' => 'rate', 'message' => __('We already have your enquiry — we will be in touch.')];
         }
 
-        return $this->added($request, $form);
+        return $this->added($request, $form, about: $about);
     }
 
     /**
      * Whatever else a shop has installed gets the last word: a captcha, a
-     * blocklist, a fraud service. Answering with a string refuses. The form
+     * blocklist, a fraud service. Answering with a string refuses; with
+     * `['silent' => true, 'by' => …]` the sender is told all went well and
+     * nothing is written (never on a `keep` form: an order cannot be faked);
+     * with `['message' => …, 'by' => …]` it refuses and says who did. The form
      * is named so one listener can guard the callback and let the checkout
      * alone, or the other way round.
      *
      * @return array{reason: string, message: string}|null
      */
-    protected function added(Request $request, string $form, bool $keep = false): ?array
+    protected function added(Request $request, string $form, bool $keep = false, array $about = []): ?array
     {
-        $extra = hook_filter('core.form.check', null, ['request' => $request, 'form' => $form, 'keep' => $keep]);
+        $extra = hook_filter('core.form.check', null, ['request' => $request, 'form' => $form, 'keep' => $keep, 'about' => $about]);
+
+        if (is_array($extra)) {
+            $by = ['by' => (string) ($extra['by'] ?? 'module')];
+
+            if (! empty($extra['silent']) && ! $keep) {
+                return ['reason' => 'trap', 'message' => __('Thank you — we will be in touch.')] + $by;
+            }
+
+            $extra = $extra['message'] ?? null;
+
+            return is_string($extra) && $extra !== '' ? ['reason' => 'module', 'message' => $extra] + $by : null;
+        }
 
         return is_string($extra) && $extra !== '' ? ['reason' => 'module', 'message' => $extra] : null;
     }

@@ -174,6 +174,23 @@
             "help": "Where an abandoned unpaid order lands. All three release stock and sit outside the working statuses. Delete the chosen one and nothing is cancelled until you pick another."
         },
         {
+            "key": "_g_cancelled",
+            "type": "group",
+            "label": "Cancelled orders"
+        },
+        {
+            "key": "uses_return_statuses",
+            "type": "checkboxes",
+            "default": [
+                "cancelled",
+                "declined",
+                "failed"
+            ],
+            "label": "Give the uses of a coupon and promotions back when an order moves into",
+            "help": "A coupon or a promotion with a limit, or given once per customer, counts as not used by an order in one of these statuses or in the trash. An order taken out of them uses it again. Nothing ticked — only the trash gives it back.",
+            "options": {}
+        },
+        {
             "key": "_g_numbers",
             "type": "group",
             "label": "Order numbers"

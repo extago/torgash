@@ -419,5 +419,8 @@
     "Written into the history.": "Записано в історію.",
     "Nothing to change: :why": "Змінювати нічого: :why",
     "It did not work — see the shop's log.": "Не вдалося — дивіться журнал магазину.",
-    "Telegram account linked for buttons": "Акаунт Telegram, прив'язаний для кнопок"
+    "Telegram account linked for buttons": "Акаунт Telegram, прив'язаний для кнопок",
+    "Open its page in the admin": "Відкрити його сторінку в адмінці",
+    "Open in the admin": "Відкрити в адмінці",
+    "\"Open its page in the admin\" is a link: it opens the order, the enquiry or the product in the browser and needs no linked Telegram. The other buttons act.": "«Відкрити його сторінку в адмінці» — це посилання: відкриває замовлення, заявку або товар у браузері, прив’язувати Telegram для неї не потрібно. Інші кнопки виконують дію."
 }

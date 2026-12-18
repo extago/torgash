@@ -207,7 +207,10 @@ class OrderDiscounts
         // Put on by hand, it covers what the order holds NOW — lines added
         // since placement included: this is the manager's explicit act.
         $order->coupon_terms = self::termsOf($coupon, $excluded, (array) $order->items);
-        $coupon->increment('used_count');
+        // A cancelled order holds no uses; it takes this one when reopened (OrderUses).
+        if (! $order->uses_returned) {
+            $coupon->increment('used_count');
+        }
 
         return $notes;
     }
@@ -215,7 +218,7 @@ class OrderDiscounts
     /** Take the coupon off, giving it its use back. */
     public function releaseCoupon(Order $order): void
     {
-        if ($order->coupon_code) {
+        if ($order->coupon_code && ! $order->uses_returned) {
             $previous = Coupon::where('code', $order->coupon_code)->first();
             if ($previous && $previous->used_count > 0) {
                 $previous->decrement('used_count');

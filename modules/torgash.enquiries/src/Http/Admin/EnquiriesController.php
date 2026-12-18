@@ -12,6 +12,7 @@ use Torgash\Enquiries\Kinds;
 use Torgash\Enquiries\Models\Enquiry;
 use Torgash\Enquiries\PostMessage;
 use Torgash\Enquiries\Status;
+use Torgash\Enquiries\Submit;
 
 /**
  * The inbox. One list for every kind, because a shop that takes callbacks AND
@@ -348,6 +349,34 @@ class EnquiriesController extends Controller
         $enquiry->locked_at = now();
 
         return $enquiry->save();
+    }
+
+    /**
+     * It got through and should not have. Rejected rather than deleted — a
+     * wrong press loses nothing — and whoever catches spam learns the text.
+     */
+    public function spam(Enquiry $enquiry)
+    {
+        abort_unless(hook_filter('core.form.can_mark_spam', false), 404);
+
+        hook_action('core.form.marked_spam', [
+            'form' => Submit::FORM,
+            'fields' => array_map(fn (array $answer) => [
+                'key' => $answer['key'],
+                'label' => $answer['label'],
+                'type' => match ($answer['key']) {
+                    'phone' => 'tel',
+                    'email' => 'email',
+                    default => 'textarea',
+                },
+                'value' => $answer['value'],
+            ], $enquiry->answers()),
+            'ip' => $enquiry->ip_address,
+        ]);
+
+        $this->moveTo($enquiry, Status::REJECTED)->save();
+
+        return back()->with('status', __('Marked as spam: the enquiry is rejected, and the same text will be caught from now on.'));
     }
 
     /**

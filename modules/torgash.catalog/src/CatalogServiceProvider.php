@@ -378,6 +378,7 @@ class CatalogServiceProvider extends ServiceProvider
      */
     protected function registerMachineReaders(): void
     {
+        hook_listen('core.robots.clean_params', fn (array $params) => [...$params, 'per_page', 'view', 'sort']);
         hook_listen('core.robots.sitemaps', fn (array $sitemaps) => [...$sitemaps, route('catalog.sitemap')]);
 
         // A result page is the visitor's question, not the shop's content:

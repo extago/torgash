@@ -484,6 +484,11 @@ class CheckoutServiceProvider extends ServiceProvider
                         : __('The last number issued: :number.', ['number' => $numbers->format($last)]));
                 }
 
+                if (($field['key'] ?? null) === 'uses_return_statuses') {
+                    $field['options'] = Models\OrderStatus::choosable()->get()
+                        ->mapWithKeys(fn ($status) => [$status->code => $status->t('name')])->all();
+                }
+
                 if (($field['key'] ?? null) === 'client_facts') {
                     $field['options'] = app(ClientFacts::class)->options();
                 }

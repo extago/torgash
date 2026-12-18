@@ -17,10 +17,20 @@
     {
       "type": "telegram",
       "text": {
-        "en": "🛒 New order {{ order.number }} — {{ order.total_formatted }}\n{{ order.customer_name }}, {{ order.phone }}\n{{#order.city}}📍 {{ order.city }}, {{ order.address_line }}{{/order.city}}{{^order.city}}📍 No town given ({{ order.source_label }}){{/order.city}}\n{{#order.items}}• {{ item.name }} × {{ item.qty }}\n{{/order.items}}{{ order.admin_url }}{{#order.low_stock_count}}\n\n⚠️ Running low:\n{{#order.items}}{{#item.low_stock}}• {{ item.name }}{{#item.variation}} ({{ item.variation }}){{/item.variation}} — {{ item.stock }} pcs.\n{{ item.url }}\n{{/item.low_stock}}{{/order.items}}{{/order.low_stock_count}}",
-        "ru": "🛒 Новый заказ {{ order.number }} — {{ order.total_formatted }}\n{{ order.customer_name }}, {{ order.phone }}\n{{#order.city}}📍 {{ order.city }}, {{ order.address_line }}{{/order.city}}{{^order.city}}📍 Город не указан ({{ order.source_label }}){{/order.city}}\n{{#order.items}}• {{ item.name }} × {{ item.qty }}\n{{/order.items}}{{ order.admin_url }}{{#order.low_stock_count}}\n\n⚠️ Заканчивается на складе:\n{{#order.items}}{{#item.low_stock}}• {{ item.name }}{{#item.variation}} ({{ item.variation }}){{/item.variation}} — {{ item.stock }} шт.\n{{ item.url }}\n{{/item.low_stock}}{{/order.items}}{{/order.low_stock_count}}",
-        "uk": "🛒 Нове замовлення {{ order.number }} — {{ order.total_formatted }}\n{{ order.customer_name }}, {{ order.phone }}\n{{#order.city}}📍 {{ order.city }}, {{ order.address_line }}{{/order.city}}{{^order.city}}📍 Місто не вказано ({{ order.source_label }}){{/order.city}}\n{{#order.items}}• {{ item.name }} × {{ item.qty }}\n{{/order.items}}{{ order.admin_url }}{{#order.low_stock_count}}\n\n⚠️ На складі закінчується:\n{{#order.items}}{{#item.low_stock}}• {{ item.name }}{{#item.variation}} ({{ item.variation }}){{/item.variation}} — {{ item.stock }} шт.\n{{ item.url }}\n{{/item.low_stock}}{{/order.items}}{{/order.low_stock_count}}"
-      }
+        "en": "🛒 New order {{ order.number }} — {{ order.total_formatted }}\n{{ order.customer_name }}, {{ order.phone }}\n{{#order.city}}📍 {{ order.city }}, {{ order.address_line }}{{/order.city}}{{^order.city}}📍 No town given ({{ order.source_label }}){{/order.city}}\n{{#order.items}}• {{ item.name }} × {{ item.qty }}\n{{/order.items}}{{#order.low_stock_count}}\n\n⚠️ Running low:\n{{#order.items}}{{#item.low_stock}}• {{ item.name }}{{#item.variation}} ({{ item.variation }}){{/item.variation}} — {{ item.stock }} pcs.\n{{ item.url }}\n{{/item.low_stock}}{{/order.items}}{{/order.low_stock_count}}",
+        "ru": "🛒 Новый заказ {{ order.number }} — {{ order.total_formatted }}\n{{ order.customer_name }}, {{ order.phone }}\n{{#order.city}}📍 {{ order.city }}, {{ order.address_line }}{{/order.city}}{{^order.city}}📍 Город не указан ({{ order.source_label }}){{/order.city}}\n{{#order.items}}• {{ item.name }} × {{ item.qty }}\n{{/order.items}}{{#order.low_stock_count}}\n\n⚠️ Заканчивается на складе:\n{{#order.items}}{{#item.low_stock}}• {{ item.name }}{{#item.variation}} ({{ item.variation }}){{/item.variation}} — {{ item.stock }} шт.\n{{ item.url }}\n{{/item.low_stock}}{{/order.items}}{{/order.low_stock_count}}",
+        "uk": "🛒 Нове замовлення {{ order.number }} — {{ order.total_formatted }}\n{{ order.customer_name }}, {{ order.phone }}\n{{#order.city}}📍 {{ order.city }}, {{ order.address_line }}{{/order.city}}{{^order.city}}📍 Місто не вказано ({{ order.source_label }}){{/order.city}}\n{{#order.items}}• {{ item.name }} × {{ item.qty }}\n{{/order.items}}{{#order.low_stock_count}}\n\n⚠️ На складі закінчується:\n{{#order.items}}{{#item.low_stock}}• {{ item.name }}{{#item.variation}} ({{ item.variation }}){{/item.variation}} — {{ item.stock }} шт.\n{{ item.url }}\n{{/item.low_stock}}{{/order.items}}{{/order.low_stock_count}}"
+      },
+      "buttons": [
+        {
+          "label": {
+            "en": "Open the order in the admin",
+            "ru": "Открыть заказ в админке",
+            "uk": "Відкрити замовлення в адмінці"
+          },
+          "do": "open||"
+        }
+      ]
     }
   ]
 }

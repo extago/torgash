@@ -131,6 +131,41 @@ class OrderDiscountsTest extends TestCase
         $this->assertSame(0, $coupon->refresh()->used_count);
     }
 
+    /** A cancelled order's coupon is somebody else's to use — once, whatever statuses it passes. */
+    public function test_a_cancelled_order_gives_its_coupon_back_once_and_a_reopened_one_takes_it(): void
+    {
+        $coupon = Coupon::create(['code' => 'LAST', 'type' => 'percent', 'value' => 10, 'enabled' => true, 'usage_limit' => 1, 'used_count' => 1]);
+        $order = $this->order(['coupon_code' => 'LAST', 'discount_amount' => 30_00, 'total' => 270_00,
+            'items' => [['key' => 'a', 'product_id' => 0, 'sku' => 'A', 'name' => 'Laptop', 'qty' => 3, 'unit_price' => 100_00, 'line_total' => 300_00]]]);
+        $move = function (string $to) use ($order) {
+            app(\Torgash\Checkout\Orders\OrderStatusChanger::class)->change($order->fresh(), \Torgash\Checkout\Models\OrderStatus::findOrFail($to));
+        };
+
+        // Returning stock is not being cancelled.
+        $move('backordered');
+        $this->assertSame(1, $coupon->refresh()->used_count);
+
+        $move('cancelled');
+        $this->assertSame(0, $coupon->refresh()->used_count);
+        $move('declined');
+        $this->assertSame(0, $coupon->refresh()->used_count);
+
+        $move('open');
+        $this->assertSame(1, $coupon->refresh()->used_count);
+
+        // The trash too, and taking the coupon off a cancelled order gives nothing twice.
+        $trash = app(\Torgash\Checkout\Orders\OrderTrash::class);
+        $trash->trash($order->fresh());
+        $this->assertSame(0, $coupon->refresh()->used_count);
+        $trash->restore(\Torgash\Checkout\Models\Order::withTrashed()->find($order->id));
+        $this->assertSame(1, $coupon->refresh()->used_count);
+
+        $coupon->update(['used_count' => 5]);
+        $move('cancelled');
+        $this->actingAs($this->admin)->delete("http://localhost/admin/orders/{$order->order_number}/coupon")->assertOk();
+        $this->assertSame(4, $coupon->refresh()->used_count);
+    }
+
     public function test_an_unknown_or_disabled_coupon_is_refused_inside_the_card(): void
     {
         Coupon::create(['code' => 'OFF', 'type' => 'percent', 'value' => 10, 'enabled' => false]);

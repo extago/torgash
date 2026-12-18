@@ -147,7 +147,7 @@ class BlocksController extends Controller
         return [
             'q' => trim((string) $request->query('q', '')),
             'tab' => in_array($tab, self::TABS, true) ? $tab : 'standing',
-            'signal' => in_array($request->query('signal'), [...Signals::COUNTED, Signals::MANUAL], true) ? (string) $request->query('signal') : '',
+            'signal' => in_array($request->query('signal'), Signals::ALL, true) ? (string) $request->query('signal') : '',
         ];
     }
 

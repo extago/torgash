@@ -30,7 +30,7 @@ class EnquiryController extends Controller
         $subject = $this->subject($request, $kind);
 
         try {
-            $submit->handle($request, $kind, $subject + ['page_url' => $request->input('page_url')]);
+            $submit->handle($request, $kind, $subject + ['page_url' => $request->input('page_url'), 'restorable' => true]);
         } catch (ValidationException $e) {
             // Without HTMX this is Laravel's own redirect-back-with-errors. With
             // it, the form is inside a dialog: a redirect would close the dialog

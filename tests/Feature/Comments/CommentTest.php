@@ -92,7 +92,7 @@ class CommentTest extends TestCase
     }
 
     /** The honeypot is the cheapest half of the guard, and it must be wired up. */
-    public function test_a_filled_honeypot_is_refused(): void
+    public function test_a_filled_honeypot_is_answered_as_accepted_and_written_nowhere(): void
     {
         $this->from('http://localhost/commented')
             ->post('http://localhost/comments', $this->form([
@@ -101,7 +101,8 @@ class CommentTest extends TestCase
                 FormGuard::TRAP => 'http://spam.example',
             ]))
             ->assertRedirect('http://localhost/commented')
-            ->assertSessionHasErrors('comment');
+            // A bot is told it went fine, as in every other form.
+            ->assertSessionHasNoErrors();
 
         $this->assertSame(0, Comment::count());
     }

@@ -274,25 +274,42 @@ class PageHeadTest extends TestCase
         $settings = app(SettingsManager::class);
 
         $this->assertNull($this->normalise('/catalog/'));
-        $this->assertNull($this->normalise('/Catalog'));
+        $this->get('http://localhost/Catalog')->assertNotFound();
 
         $settings->set('core', 'url_strip_trailing_slash', true);
         $settings->set('core', 'url_lowercase', true);
         $settings->set('core', 'url_collapse_slashes', true);
 
         $this->assertSame('http://localhost/catalog', $this->normalise('/catalog/'));
-        $this->assertSame('http://localhost/catalog', $this->normalise('/Catalog'));
         $this->assertSame('http://localhost/catalog/widgets', $this->normalise('/catalog//widgets'));
+        $this->assertSame('http://localhost/catalog', $this->normalise('//catalog'));
 
         // The query is not the shop's to tidy, and an address that is already
         // right is not redirected at all — a 301 to itself is a loop.
-        $this->assertSame('http://localhost/catalog?q=Widget', $this->normalise('/Catalog?q=Widget'));
+        $this->assertSame('http://localhost/catalog?q=Widget', $this->normalise('/catalog/?q=Widget'));
         $this->assertNull($this->normalise('/catalog'));
 
         // A POST is never redirected: a 301 would lose the body. Nor is the
         // admin, whose addresses are nobody's to index.
-        $this->assertNull($this->normalise('/Catalog', 'POST'));
-        $this->assertNull($this->normalise('/admin/Catalog'));
+        $this->assertNull($this->normalise('/catalog/', 'POST'));
+        $this->assertNull($this->normalise('/admin/catalog/'));
+    }
+
+    /** A capital may MEAN something (a key in a link), so only what was not found is lower-cased. */
+    public function test_capitals_are_lowered_only_when_the_address_was_not_found(): void
+    {
+        $settings = app(SettingsManager::class);
+        $settings->set('core', 'url_lowercase', true);
+        $settings->set('torgash.wishlist', 'share', true);
+
+        $this->get('http://localhost/Catalog?q=Widget')->assertStatus(301)
+            ->assertRedirect('http://localhost/catalog?q=Widget')
+            ->assertHeader('Cache-Control', 'no-cache, private');
+        $this->get('http://localhost/no-such-address')->assertNotFound();
+
+        $key = 'aB3dE5gH7jK9mN1pQ3sT5vW7yZ9bC1dE3fG5hJ7k';
+        \Torgash\Wishlist\Models\WishList::create(['token' => 'owner-of-the-list', 'share_token' => $key]);
+        $this->get('http://localhost/wishlist/shared/'.$key)->assertOk();
     }
 
     /** Where the middleware would send this address, or null for "it is already right". */

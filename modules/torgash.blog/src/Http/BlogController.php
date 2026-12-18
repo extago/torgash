@@ -4,6 +4,7 @@ namespace Torgash\Blog\Http;
 
 use App\Core\Seo\AgentTraffic;
 use App\Core\Seo\RedirectManager;
+use App\Core\Seo\TextPage;
 use App\Http\Controllers\Controller;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -112,7 +113,7 @@ class BlogController extends Controller
 
         abort_unless($post, 404);
 
-        return response(PostText::render($post), 200)->header('Content-Type', 'text/plain; charset=utf-8');
+        return TextPage::respond(PostText::render($post));
     }
 
     /** The heart: pressed or taken back, answered with itself. */

@@ -23,6 +23,17 @@ class CommentsServiceProvider extends ServiceProvider
             Submit::FORM => 'Comments',
         ]);
 
+        // A comment held as doubtful turned out to be a person's.
+        hook_listen('core.form.restore', function (mixed $done, array $context) {
+            if ($done || $context['form'] !== Submit::FORM) {
+                return $done;
+            }
+
+            app(Submit::class)->restore($context['data']);
+
+            return route('admin.comments.index');
+        });
+
         // The admin's bell: comments nobody has read yet — the same row
         // reviews add, so a moderator is told about both in one place.
         hook_listen('core.admin.notifications', function (array $rows, array $context) {

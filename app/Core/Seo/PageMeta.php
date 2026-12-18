@@ -184,6 +184,18 @@ class PageMeta
         $title = $this->rawTitle();
         $site = $this->siteName();
 
+        // The second page of a listing is a page of its own (its canonical
+        // points at itself), so it may not carry the first one's title word
+        // for word. Before the shop's name, also when a template wrote the
+        // whole line.
+        if ($title !== '' && ($page = $this->pageNumber()) > 1) {
+            $ending = ' · '.$site;
+            $number = ' — '.__('page :page', ['page' => $page]);
+            $title = $site !== '' && str_ends_with($title, $ending)
+                ? mb_substr($title, 0, -mb_strlen($ending)).$number.$ending
+                : $title.$number;
+        }
+
         if ($title === '') {
             return $site;
         }
@@ -205,7 +217,20 @@ class PageMeta
 
     public function description(): string
     {
-        return $this->resolve()->values['description'] ?? '';
+        $description = $this->resolve()->values['description'] ?? '';
+        $page = $this->pageNumber();
+
+        return $description !== '' && $page > 1
+            ? $description.' — '.__('page :page', ['page' => $page])
+            : $description;
+    }
+
+    /** Which page of a listing the address asks for; 1 on everything else. */
+    protected function pageNumber(): int
+    {
+        $page = request()->query('page');
+
+        return is_string($page) && ctype_digit($page) ? max(1, (int) $page) : 1;
     }
 
     /** The heading in the body, falling back to the title — see the class docblock. */

@@ -45,7 +45,7 @@ class Submit
     /**
      * @throws ValidationException
      */
-    public function handle(Request $request): ShopReview
+    public function handle(Request $request): ?ShopReview
     {
         $user = $request->user();
 
@@ -56,6 +56,11 @@ class Submit
         $identity = $user ? \App\Core\Access\AccountContact::label($user) : mb_strtolower(trim((string) $request->input('email')));
 
         if ($stop = $this->guard->check($request, $identity ?: null, self::FORM)) {
+            // Answered as accepted, written nowhere.
+            if ($stop['reason'] === 'trap') {
+                return null;
+            }
+
             throw ValidationException::withMessages(['review' => $stop['message'] ?? __('Please try again in a moment.')]);
         }
 

@@ -109,6 +109,21 @@ class ActionRetriesTest extends TestCase
         $this->assertSame(RuleRun::FAILED, RuleRun::where('rule_id', $rule->id)->latest('id')->value('status'));
     }
 
+    public function test_too_many_requests_comes_round_again(): void
+    {
+        app(SettingsManager::class)->set('torgash.automations', 'retries', 2);
+        Queue::fake();
+        Http::fake(['api.telegram.org/*' => Http::response(['ok' => false, 'description' => 'Too Many Requests'], 429)]);
+
+        $order = $this->order();
+        $rule = $this->rule();
+        $telegram = (int) $rule->actions()->where('type', 'telegram')->value('id');
+
+        (new RunRule($rule->id, $order->id, 'checkout.order_placed', [], 'k-429', onlyActionId: $telegram, attempt: 2))->handle();
+
+        Queue::assertPushed(RunRule::class, 1);
+    }
+
     public function test_a_refusal_is_never_retried(): void
     {
         app(SettingsManager::class)->set('torgash.automations', 'retries', 3);

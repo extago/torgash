@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Torgash\Guard\Http\Admin\AntispamController;
 use Torgash\Guard\Http\Admin\AuditController;
 use Torgash\Guard\Http\Admin\BlocksController;
 use Torgash\Guard\Http\Admin\ErrorsController;
@@ -38,3 +39,19 @@ Route::post('blocks', [BlocksController::class, 'store'])->name('blocks.store');
 Route::post('blocks/bulk', [BlocksController::class, 'bulk'])->name('blocks.bulk');
 Route::post('blocks/{block}/release', [BlocksController::class, 'release'])->name('blocks.release');
 Route::post('blocks/{block}/enforce', [BlocksController::class, 'enforce'])->name('blocks.enforce');
+
+// The antispam: what it caught, and what it goes by. Changing the second is
+// changing the module's settings, and needs the same right as the settings page.
+Route::get('antispam', [AntispamController::class, 'index'])->name('antispam.index');
+Route::post('antispam/bulk', [AntispamController::class, 'bulk'])->name('antispam.bulk');
+Route::post('antispam/{message}/clear', [AntispamController::class, 'clear'])->whereNumber('message')->name('antispam.clear');
+Route::get('antispam/rules', [AntispamController::class, 'rules'])->name('antispam.rules');
+Route::post('antispam/try', [AntispamController::class, 'try'])->name('antispam.try');
+Route::middleware('can:settings.manage')->group(function () {
+    Route::put('antispam/rules', [AntispamController::class, 'save'])->name('antispam.save');
+    Route::post('antispam/rules/{rule}/reset', [AntispamController::class, 'reset'])->name('antispam.reset');
+    Route::post('antispam/sets', [AntispamController::class, 'remember'])->name('antispam.sets.remember');
+    Route::post('antispam/sets/undo', [AntispamController::class, 'undo'])->name('antispam.sets.undo');
+    Route::post('antispam/sets/{set}', [AntispamController::class, 'apply'])->name('antispam.sets.apply');
+    Route::delete('antispam/sets/{set}', [AntispamController::class, 'forget'])->name('antispam.sets.forget');
+});

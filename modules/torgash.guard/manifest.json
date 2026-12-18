@@ -40,6 +40,13 @@
             "icon": "shield-ban",
             "group": "security",
             "position": 13
+        },
+        {
+            "label": "Antispam",
+            "url": "/admin/guard/antispam",
+            "icon": "message-square-warning",
+            "group": "security",
+            "position": 14
         }
     ],
     "settings": [
@@ -129,6 +136,20 @@
             "default": "",
             "label": "Never block these",
             "help": "One address or network per line (203.0.113.9, 10.0.0.0/8). The office, the warehouse, the monitoring service — anything whose absence you would notice a day late. A private or reserved address is never blocked automatically anyway: seeing every visitor as one address is what a shop behind an untrusted proxy looks like, and the first automatic block would then shut the whole shop."
+        },
+        {
+            "key": "block_probes",
+            "type": "checkbox",
+            "default": true,
+            "label": "Count scanner addresses",
+            "help": "Addresses no page ever had and only a scanner asks for: /.env, /wp-login.php, /backup.zip. Each one that is not found counts as a refusal above. A missing picture or an old link does not, and search engines are recognised by DNS and never blocked for it."
+        },
+        {
+            "key": "_l_antispam",
+            "type": "link",
+            "url": "/admin/guard/antispam/rules",
+            "label": "Antispam: rules and settings",
+            "help": "Reads what is written in the public forms: what counts as spam, what it is answered, whom to ban and for how long."
         },
         {
             "key": "block_retention_days",

@@ -399,6 +399,7 @@
                                             </button>
                                         </div>
                                         <p class="text-xs opacity-60 mt-1">
+                                            {{ __('"Open its page in the admin" is a link: it opens the order, the enquiry or the product in the browser and needs no linked Telegram. The other buttons act.') }}
                                             {{ __('Pressed once, by a staff member whose Telegram is linked and who has the right to do the same in the admin; the message then says who did it.') }}
                                             <a href="{{ route('admin.automations.telegram.index') }}" class="link" target="_blank">{{ __('Link a Telegram account and choose how presses arrive') }}</a>
                                         </p>

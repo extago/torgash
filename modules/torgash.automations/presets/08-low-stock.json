@@ -23,10 +23,20 @@
     {
       "type": "telegram",
       "text": {
-        "en": "⚠️ Running low:\n{{#order.items}}{{#item.low_stock}}• {{ item.name }}{{#item.variation}} ({{ item.variation }}){{/item.variation}} — {{ item.stock }} pcs.\n{{ item.url }}\n{{/item.low_stock}}{{/order.items}}Order {{ order.number }}: {{ order.admin_url }}",
-        "ru": "⚠️ Заканчивается на складе:\n{{#order.items}}{{#item.low_stock}}• {{ item.name }}{{#item.variation}} ({{ item.variation }}){{/item.variation}} — {{ item.stock }} шт.\n{{ item.url }}\n{{/item.low_stock}}{{/order.items}}Заказ {{ order.number }}: {{ order.admin_url }}",
-        "uk": "⚠️ На складі закінчується:\n{{#order.items}}{{#item.low_stock}}• {{ item.name }}{{#item.variation}} ({{ item.variation }}){{/item.variation}} — {{ item.stock }} шт.\n{{ item.url }}\n{{/item.low_stock}}{{/order.items}}Замовлення {{ order.number }}: {{ order.admin_url }}"
-      }
+        "en": "⚠️ Running low:\n{{#order.items}}{{#item.low_stock}}• {{ item.name }}{{#item.variation}} ({{ item.variation }}){{/item.variation}} — {{ item.stock }} pcs.\n{{ item.url }}\n{{/item.low_stock}}{{/order.items}}Order {{ order.number }}",
+        "ru": "⚠️ Заканчивается на складе:\n{{#order.items}}{{#item.low_stock}}• {{ item.name }}{{#item.variation}} ({{ item.variation }}){{/item.variation}} — {{ item.stock }} шт.\n{{ item.url }}\n{{/item.low_stock}}{{/order.items}}Заказ {{ order.number }}",
+        "uk": "⚠️ На складі закінчується:\n{{#order.items}}{{#item.low_stock}}• {{ item.name }}{{#item.variation}} ({{ item.variation }}){{/item.variation}} — {{ item.stock }} шт.\n{{ item.url }}\n{{/item.low_stock}}{{/order.items}}Замовлення {{ order.number }}"
+      },
+      "buttons": [
+        {
+          "label": {
+            "en": "Open the order in the admin",
+            "ru": "Открыть заказ в админке",
+            "uk": "Відкрити замовлення в адмінці"
+          },
+          "do": "open||"
+        }
+      ]
     }
   ]
 }

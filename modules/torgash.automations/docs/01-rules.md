@@ -190,6 +190,12 @@ does — one of the actions a rule already has, with its choice made:
 * **Write the button's name into the history** — "Called" becomes a line of
   the order's history.
 
+One kind is different — **Open its page in the admin**: a link to the order, the
+enquiry or the product. Give it your own words ("Open the order in the admin")
+or leave them empty. It needs no linked Telegram: the browser opens and the
+admin asks to sign in as usual. The link stays after another button is pressed.
+A message about several products at once gets none: they have no one page.
+
 A press is **a person's act, not a rule's**:
 
 * whoever pressed is found by their Telegram account, and must be a staff

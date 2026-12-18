@@ -176,6 +176,76 @@ class MachineReadersTest extends TestCase
         $this->get('http://localhost/delivery-limits')->assertOk();
     }
 
+    /**
+     * Yandex showed a live shop's `.md` copies in its results beside the
+     * product pages. The copy says noindex; the page itself must not, and
+     * robots.txt must not close the address — a crawler that
+     * cannot fetch it never reads the header.
+     */
+    public function test_the_text_copies_stay_out_of_search_engines(): void
+    {
+        Product::create([
+            'sku' => 'COPY-1', 'name' => ['en' => 'Copied'], 'slug' => 'copied',
+            'price' => 100_00, 'stock' => 1, 'status' => 'active',
+        ]);
+        Page::create([
+            'title' => ['en' => 'Delivery'], 'body' => ['en' => '<p>We ship.</p>'],
+            'slug' => 'delivery-copy', 'enabled' => true, 'in_sitemap' => true,
+        ]);
+        \Torgash\Blog\Models\Post::create([
+            'title' => ['en' => 'News'], 'body' => ['en' => '<p>Hello.</p>'],
+            'slug' => 'news-copy', 'status' => 'published', 'published_at' => now()->subDay(),
+        ]);
+
+        foreach (['product/copied', 'delivery-copy', 'blog/news-copy'] as $path) {
+            $this->get("http://localhost/{$path}.md")->assertOk()->assertHeader('X-Robots-Tag', 'noindex');
+            $this->get("http://localhost/{$path}")->assertOk()->assertHeaderMissing('X-Robots-Tag');
+        }
+
+        $this->get('http://localhost/llms.txt')->assertOk()->assertHeader('X-Robots-Tag', 'noindex');
+        $this->get('http://localhost/robots.txt')->assertOk()->assertHeaderMissing('X-Robots-Tag')->assertDontSee('.md', false);
+    }
+
+    /** What only changes how a listing looks is named for Yandex, outside any group. */
+    public function test_the_parameters_of_a_look_are_named_for_yandex(): void
+    {
+        $this->get('http://localhost/robots.txt')->assertOk()->assertSee("\n\nClean-param: per_page&view&sort\n", false);
+    }
+
+    /** The second page of a listing points its canonical at itself, so it may not repeat the first one's words. */
+    public function test_the_second_page_of_a_listing_says_so_in_its_title_and_description(): void
+    {
+        app(\App\Core\Settings\SettingsManager::class)->set('torgash.catalog', 'per_page', 2);
+        $category = \Torgash\Catalog\Models\Category::create(['name' => ['en' => 'Lamps'], 'slug' => 'paged-lamps', 'enabled' => true]);
+        foreach (range(1, 3) as $n) {
+            Product::create(['sku' => "PG-{$n}", 'name' => ['en' => "Lamp {$n}"], 'slug' => "pg-{$n}", 'price' => 100_00, 'stock' => 1, 'status' => 'active'])
+                ->categories()->attach($category->id);
+        }
+
+        $head = function (string $url) {
+            $html = $this->get($url)->assertOk()->getContent();
+            preg_match('~<title>(.*?)</title>~s', $html, $title);
+            preg_match('~name="description" content="([^"]*)"~', $html, $description);
+
+            return [html_entity_decode($title[1]), html_entity_decode($description[1])];
+        };
+        [$title, $description] = $head('http://localhost/catalog/paged-lamps');
+        [$second, $about] = $head('http://localhost/catalog/paged-lamps?page=2');
+
+        $this->assertStringNotContainsString('page', $title);
+        $this->assertStringStartsWith('Lamps — page 2 · ', $second);
+        $this->assertSame($description.' — page 2', $about);
+    }
+
+    public function test_a_brand_without_a_text_still_has_a_description(): void
+    {
+        $feature = \Torgash\Catalog\Models\Feature::where('purpose', 'brand')->first()
+            ?? \Torgash\Catalog\Models\Feature::create(['code' => 'brand_t', 'name' => ['en' => 'Brand'], 'input_type' => 'select', 'purpose' => 'brand']);
+        $feature->values()->create(['value' => ['en' => 'Acme'], 'slug' => 'acme-t']);
+
+        $this->get('http://localhost/brand/acme-t')->assertOk()->assertSee('<meta name="description" content="Acme at ', false);
+    }
+
     /** The lines of the group a named agent belongs to, without its User-agent lines. */
     protected function group(string $robots, string $agent): string
     {

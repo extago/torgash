@@ -488,7 +488,7 @@
     "Redirect //double//slashes": "Перенаправляти //подвійні//слеші",
     "A mistyped or badly built link with repeated slashes answers 200 today. This sends it to the single-slash address instead.": "Друкарська помилка чи неправильно зібране посилання з повторюваними слешами зараз відповідає 200. З цим налаштуванням воно перенаправляється на адресу з одинарними слешами.",
     "Redirect addresses with capitals to lower case": "Перенаправляти адреси з великими літерами в нижній регістр",
-    "Only switch this on when every address in the shop is lower case: if any slug was imported with a capital letter in it, this redirects that page to a 404.": "Вмикайте, лише якщо всі адреси магазину в нижньому регістрі: якщо хоч один слаг імпортовано з великою літерою, це налаштування відправить його сторінку на 404.",
+    "Only an address that was not found is sent to its lower-case form. One that opens as typed — a shared wishlist, a gift card, a page with capitals in its address — is left alone.": "На адресу малими літерами надсилається лише те, що не знайшлося. Якщо посилання відкривається як є — спільний список обраного, подарункова картка, сторінка з великими літерами в адресі, — воно не змінюється.",
     "AI agents and crawlers": "ШІ-агенти й краулери",
     "Allowed": "Дозволено",
     "Not allowed": "Заборонено",
@@ -2071,5 +2071,6 @@
     "Unpacking and checking every file": "Розпаковую й перевіряю кожен файл",
     "Finishing on the new code": "Завершую на новому коді: міграції та модулі",
     "Waiting for a queue worker": "Чекаю обробник черги",
-    "The update is running: a backup, then a minute or two of maintenance. This part of the page refreshes by itself — no need to reload.": "Триває оновлення: спершу резервна копія, потім хвилина-дві техробіт. Цей блок оновлюється сам — перезавантажувати сторінку не потрібно."
+    "The update is running: a backup, then a minute or two of maintenance. This part of the page refreshes by itself — no need to reload.": "Триває оновлення: спершу резервна копія, потім хвилина-дві техробіт. Цей блок оновлюється сам — перезавантажувати сторінку не потрібно.",
+    "page :page": "сторінка :page"
 }

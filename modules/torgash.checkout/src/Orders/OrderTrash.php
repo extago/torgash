@@ -27,7 +27,7 @@ use Torgash\Checkout\Models\OrderStatus;
  */
 class OrderTrash
 {
-    public function __construct(protected OrderStock $stock) {}
+    public function __construct(protected OrderStock $stock, protected OrderUses $uses) {}
 
     /** Why this order cannot go to the trash — or null when it can. */
     public function refusal(Order $order): ?string
@@ -49,6 +49,8 @@ class OrderTrash
                 $returned = true;
             }
 
+            $this->uses->giveBack($order);
+
             $this->log($order, $returned ? 'Moved to the trash; its goods were put back on the shelf' : 'Moved to the trash');
             $order->delete();
         });
@@ -67,6 +69,8 @@ class OrderTrash
                 $order->stock_deducted = true;
                 $order->saveQuietly();
             }
+
+            $this->uses->follow($order);
 
             $this->log($order, 'Restored from the trash');
         });

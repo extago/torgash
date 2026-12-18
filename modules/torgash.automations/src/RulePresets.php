@@ -62,6 +62,10 @@ class RulePresets
                     $payload['actions'][$index][$key] = self::words($action[$key]);
                 }
             }
+
+            foreach ((array) ($action['buttons'] ?? []) as $at => $button) {
+                $payload['actions'][$index]['buttons'][$at]['label'] = self::words($button['label'] ?? '');
+            }
         }
 
         return $payload;

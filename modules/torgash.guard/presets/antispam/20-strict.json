@@ -1,0 +1,11 @@
+{
+    "name": "Strict protection",
+    "about": "Obvious spam is refused and its address banned for 24 hours at once. Nothing is kept, the doubtful is let through.",
+    "icon": "shield-ban",
+    "actions": {
+        "antispam_answer": "notice",
+        "antispam_ban_after": 1,
+        "antispam_keep": false
+    },
+    "rules": {}
+}

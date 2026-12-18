@@ -8,6 +8,7 @@ use App\Models\CustomerGroup;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
@@ -93,6 +94,9 @@ class GuardServiceProvider extends ServiceProvider
         $this->blocking();
         $this->prune();
         $this->captcha();
+        // After the CAPTCHA: a message whose sum was wrong is sent again, and
+        // must not be read (or written down) twice.
+        $this->antispam();
         $this->twoFactor();
 
         if ($this->app->runningInConsole()) {
@@ -156,8 +160,20 @@ class GuardServiceProvider extends ServiceProvider
 
         Event::listen(Failed::class, fn () => app(Blocks::class)->report(Signals::LOGIN));
 
-        hook_listen('core.form.refused', fn (array $context) => app(Blocks::class)
-            ->report(Signals::FORM, $context['request'] ?? null));
+        hook_listen('core.form.refused', function (array $context) {
+            // What the antispam caught it counts itself, by its own number.
+            if (($context['by'] ?? null) !== 'antispam') {
+                app(Blocks::class)->report(Signals::FORM, $context['request'] ?? null);
+            }
+        });
+
+        // An address only a scanner asks for, once nothing answered to it.
+        Event::listen(RequestHandled::class, function (RequestHandled $event) {
+            if ($event->response->getStatusCode() === 404 && setting('torgash.guard', 'block_probes', true)
+                && Blocking\Probes::matches($event->request->path())) {
+                rescue(fn () => app(Blocks::class)->report(Signals::PROBE, $event->request));
+            }
+        });
 
         hook_listen('core.code.failed', fn (array $context) => app(Blocks::class)
             ->report(Signals::CODE, $context['request'] ?? null));
@@ -303,11 +319,11 @@ class GuardServiceProvider extends ServiceProvider
         page_cache()
             ->harmless(session: ['guard.captcha'])
             ->personal(session: ['guard.captcha_kept'], copies: true)
-            ->unseen(['m_guard_audit', 'm_guard_blocks', 'm_guard_checks', 'm_guard_errors', 'm_guard_findings', 'm_guard_two_factor']);
+            ->unseen(['m_guard_audit', 'm_guard_blocks', 'm_guard_checks', 'm_guard_errors', 'm_guard_findings', 'm_guard_spam', 'm_guard_two_factor']);
 
         // ...and checked on the way back in, by the same gate, so a visitor who
         // was never shown the box is never refused for leaving it empty.
-        hook_listen('core.form.check', function (?string $value, array $context) {
+        hook_listen('core.form.check', function (mixed $value, array $context) {
             return $value ?? app(Captcha\Gate::class)->check(
                 $context['request'],
                 (string) ($context['form'] ?? ''),
@@ -321,6 +337,30 @@ class GuardServiceProvider extends ServiceProvider
             ->spend($context['request'], (string) ($context['form'] ?? '')));
 
         $this->settingFields();
+    }
+
+    /**
+     * Reading what people write in the public forms (docs/architecture/guard.md,
+     * "The antispam"). The checkout (`keep`) is never read: an order is not
+     * refused over the words in it.
+     */
+    protected function antispam(): void
+    {
+        hook_listen('core.form.check', fn (mixed $value, array $context) => $value ?? (($context['keep'] ?? false) ? null : app(Antispam\Antispam::class)->check(
+            $context['request'],
+            (string) ($context['form'] ?? ''),
+            (array) ($context['about'] ?? []),
+        )));
+
+        // "This is spam" on a message that got through: a form's own screen
+        // draws the button when somebody answers here, and says it was pressed.
+        hook_listen('core.form.can_mark_spam', fn () => Antispam\Config::mode() !== Antispam\Config::OFF);
+        hook_listen('core.form.marked_spam', fn (array $context) => app(Antispam\Antispam::class)->mark(
+            (string) $context['form'],
+            (array) $context['fields'],
+            $context['ip'] ?? null,
+            auth()->user()?->name,
+        ));
     }
 
     /**
@@ -552,6 +592,12 @@ class GuardServiceProvider extends ServiceProvider
 
                     if ($days > 0) {
                         AuditEntry::where('created_at', '<', now()->subDays($days))->delete();
+                    }
+
+                    $days = (int) Antispam\Config::get('antispam_keep_days');
+
+                    if ($days > 0) {
+                        Models\SpamMessage::where('created_at', '<', now()->subDays($days))->delete();
                     }
 
                     // Blocks are pruned by when they STOPPED standing, and only
