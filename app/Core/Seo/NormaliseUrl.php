@@ -4,6 +4,7 @@ namespace App\Core\Seo;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\URL;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -20,7 +21,8 @@ use Symfony\Component\HttpFoundation\Response;
  * same way for every address, and a table of it would be infinite.
  *
  * Off by default, and each part switchable on its own; the redirect only ever
- * fires when the result differs.
+ * fires when the result differs. Except the front controller
+ * ({@see withoutFrontController()}): `/index.php/catalog` is nobody's taste.
  *
  * **Lower-casing waits for a 404** ({@see lowercase()}, asked by the renderer
  * in bootstrap/app.php after the redirect table). Done up front it rewrote
@@ -48,6 +50,14 @@ class NormaliseUrl
     {
         if ($target = $this->legacyAddress($request)) {
             return redirect($target, 301);
+        }
+
+        if (($clean = $this->withoutFrontController($request)) !== null) {
+            if ($this->mayRedirect($request)) {
+                return self::to($request->getSchemeAndHttpHost().$clean);
+            }
+
+            $this->readAs($request, $clean);
         }
 
         if ($target = $this->target($request)) {
@@ -84,10 +94,60 @@ class NormaliseUrl
         return app(RedirectManager::class)->redirectFor($request);
     }
 
+    /**
+     * The same address without the engine's own file in front, or null when it
+     * is not there: `/index.php/catalog` is `/catalog`.
+     *
+     * The framework answers it like any other and writes every link of the
+     * page with the file in it, canonical included — and the page cache files
+     * a copy by the path, the same for both. One such visit gave every guest
+     * of a live shop a page of `/index.php/…` links (2026-12-20).
+     */
+    protected function withoutFrontController(Request $request): ?string
+    {
+        $request->getBaseUrl(); // worked out on first asking
+        // The base of the address itself, without a prefix a proxy names.
+        $base = (string) (fn () => $this->baseUrl)->call($request);
+
+        if (! str_ends_with($base, '/index.php')) {
+            return null;
+        }
+
+        $rest = substr($request->getRequestUri(), strlen($base));
+
+        return substr($base, 0, -strlen('/index.php')).(str_starts_with($rest, '/') ? '' : '/').$rest;
+    }
+
+    /**
+     * The request goes on as if it had been asked for at the clean address, so
+     * what it writes is clean too. For what a 301 would spoil: a POST, the
+     * admin, a machine.
+     */
+    protected function readAs(Request $request, string $uri): void
+    {
+        $request->server->set('REQUEST_URI', $uri);
+
+        // The framework keeps what it worked out from the address; not
+        // initialize(), which would rebuild the body and the headers as well.
+        (function () use ($uri) {
+            $this->baseUrl = substr($this->baseUrl, 0, -strlen('/index.php'));
+            $this->requestUri = $uri;
+            $this->pathInfo = null;
+        })->call($request);
+
+        // The generator keeps the root of the request it has seen.
+        URL::setRequest($request);
+    }
+
+    protected function mayRedirect(Request $request): bool
+    {
+        return $request->isMethodSafe() && ! $request->is('admin', 'admin/*', 'api/*');
+    }
+
     /** The address this request should have used, or null when it is already right. */
     protected function target(Request $request): ?string
     {
-        if (! $request->isMethodSafe() || $request->is('admin', 'admin/*', 'api/*')) {
+        if (! $this->mayRedirect($request)) {
             return null;
         }
 

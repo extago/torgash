@@ -6,6 +6,7 @@ use App\Core\Display\DisplayRules;
 use Illuminate\Support\Collection;
 use Torgash\Catalog\Models\Category;
 use Torgash\Catalog\Support\CategoryTree;
+use Torgash\Catalog\Support\CategoryVisibility;
 use Torgash\Menus\Models\Menu;
 use Torgash\Menus\Models\MenuItem;
 
@@ -43,6 +44,7 @@ class MenuBuilder
         protected ItemKinds $kinds,
         protected CategoryCounts $counts,
         protected DisplayRules $rules,
+        protected CategoryVisibility $visibility,
     ) {}
 
     /** @return list<Node> — empty for a menu that does not exist or is switched off */
@@ -215,11 +217,11 @@ class MenuBuilder
             return null;
         }
 
-        $rule = in_array($item->option('show_when'), CategoryCounts::RULES, true) ? $item->option('show_when') : 'always';
+        $rule = $this->ruleOf($item);
         $withCounts = (bool) $item->option('counts', false);
         $count = $category && ($rule !== 'always' || $withCounts) ? $this->counts->of($category->id, $rule === 'always' ? 'listed' : $rule) : null;
 
-        if ($category && $rule !== 'always' && $count === 0 && $item->option('hide_empty', false)) {
+        if ($category && $item->option('hide_empty', false) && $this->isEmpty($category, $rule)) {
             return null;
         }
 
@@ -317,12 +319,12 @@ class MenuBuilder
         $count = $count || $rule !== 'always' || $item->option('counts', false) || $item->option('sort') === 'count';
         $drawn = 0;
         $out = [];
+        $empty = $this->emptyOnes($kids, $rule);
 
         foreach ($kids as $kid) {
-
             $why = match (true) {
                 in_array($kid->id, $exclude, true) => 'excluded',
-                $rule !== 'always' && $this->counts->of($kid->id, $rule) === 0 => 'empty',
+                isset($empty[$kid->id]) => 'empty',
                 $limit > 0 && $drawn >= $limit => 'limit',
                 default => null,
             };
@@ -347,7 +349,7 @@ class MenuBuilder
     public function explain(MenuItem $item): array
     {
         $category = $item->sourceCategory;
-        $rule = in_array($item->option('show_when'), CategoryCounts::RULES, true) ? $item->option('show_when') : 'always';
+        $rule = $this->ruleOf($item);
         $depth = max(0, min(3, (int) $item->option('depth', 1)));
         $selfCount = $category ? $this->counts->of($category->id, $rule === 'always' ? 'listed' : $rule) : null;
 
@@ -363,10 +365,42 @@ class MenuBuilder
 
         return [
             'self_count' => $selfCount,
-            'self_hidden' => $category !== null && $rule !== 'always' && $selfCount === 0 && (bool) $item->option('hide_empty', false),
+            'self_hidden' => $category !== null && $item->option('hide_empty', false) && $this->isEmpty($category, $rule),
             'rule' => $rule,
             'rows' => $walk($category?->id ?? 0, 1),
         ];
+    }
+
+    /** The item's rule, with "as the catalogue's settings say" already answered. */
+    protected function ruleOf(MenuItem $item): string
+    {
+        $rule = (string) $item->option('show_when');
+
+        return match (true) {
+            $rule === 'catalog' => $this->visibility->shopRule(),
+            in_array($rule, CategoryCounts::RULES, true) => $rule,
+            default => 'always',
+        };
+    }
+
+    /**
+     * The ones with nothing to show — by the item's rule, or by the category's
+     * own, which beats it (CategoryVisibility); counted from the page's one
+     * counts query.
+     *
+     * @param  iterable<Category>  $categories
+     * @return array<int, string>
+     */
+    protected function emptyOnes(iterable $categories, string $rule): array
+    {
+        return $this->visibility->hidden($categories, $rule, function (string $by, array $ids) {
+            return array_combine($ids, array_map(fn (int $id) => $this->counts->of($id, $by), $ids));
+        });
+    }
+
+    protected function isEmpty(Category $category, string $rule): bool
+    {
+        return $this->emptyOnes([$category], $rule) !== [];
     }
 
     /** @return Collection<int, Category> */

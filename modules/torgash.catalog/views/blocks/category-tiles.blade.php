@@ -25,7 +25,8 @@
     // the shop gave it on this block — checked again here, since a theme's
     // default blocks reach this view without the block form's casting.
     $tilesItems = ($tilesRows->isEmpty()
-            ? collect($tilesTree->ordered(listedOnly: true))->filter(fn ($c) => $c->parent_id === null)->map(fn ($c) => ['category' => $c])
+            // The whole top level: by the shop's rule on empty ones. Tiles picked by hand stay.
+            ? app(\Torgash\Catalog\Support\CategoryVisibility::class)->keep(collect($tilesTree->ordered(listedOnly: true))->filter(fn ($c) => $c->parent_id === null)->values())->map(fn ($c) => ['category' => $c])
             : $tilesRows->map(function (array $row) use ($tilesTree) {
                 $ownName = $row['name'] ?? null;
                 $ownName = trim(is_array($ownName) ? (string) pick_translation($ownName) : (string) $ownName);

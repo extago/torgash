@@ -220,6 +220,24 @@
             "help": "Adds a currency picker to the product's pricing card. The typed number is what stays fixed: the shop's own price for that product is recomputed whenever the rate changes. Leave off for a catalogue priced entirely in the shop's currency — every screen stays a little simpler."
         },
         {
+            "key": "_g_category_lists",
+            "type": "group",
+            "label": "Empty categories"
+        },
+        {
+            "key": "category_show_when",
+            "type": "select",
+            "default": "always",
+            "options": {
+                "always": "Always",
+                "listed": "When it has products at all",
+                "orderable": "When something in it can be bought (a preorder counts)",
+                "in_stock": "When something in it is on the shelf"
+            },
+            "label": "Show a category in the lists",
+            "help": "In the list beside the catalogue, among the subcategories on a category's page, in the automatic category menus and in the menu items set to \"As the catalogue's settings say\". Counted with everything under the category. One left out comes back by itself, and its page goes on opening by its address. The category the visitor is in, and the ones above it, stay in the list beside the catalogue. A category can have a rule of its own, on its form."
+        },
+        {
             "key": "_g_category_nav",
             "type": "group",
             "label": "Category list beside the catalogue"
@@ -242,13 +260,6 @@
             "default": false,
             "label": "Show how many products each category has",
             "help": "Counted with everything under the category, as its page lists them, and only what this visitor may be shown."
-        },
-        {
-            "key": "category_nav_hide_empty",
-            "type": "checkbox",
-            "default": false,
-            "label": "Hide categories with no products",
-            "help": "The category the visitor is in, and the ones above it, are always shown."
         },
         {
             "key": "category_nav_all_link",

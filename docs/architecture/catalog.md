@@ -597,7 +597,21 @@ them. `category_nav_mode`: `tree` (roots, opened along the visitor's path),
 `branch` (ancestors as "back" rows, the current one, its children — a leaf is
 shown among its siblings), `off`. Counts (`category_nav_counts`) are the
 visitor's — `Product::listed()`, a subtree counted DISTINCT, one query for all
-rows. `category_nav_hide_empty` never hides the current row or the way up.
+rows.
+
+### Categories with nothing to show (`CategoryVisibility`)
+
+One answer for every NAVIGATING list: `CategoryNav` (never the current row nor
+an open one above it), the subcategories on a category's page, the
+`categories` block, "Category tiles" with nothing picked, the theme's fallback
+menu, and `torgash.menus`. A new automatic list of categories passes through
+`keep()`. The shop's rule is `category_show_when` (always / listed /
+orderable / in_stock); `Category::show_when` is the category's own and beats
+the shop's AND a menu item's. A menu item's `show_when` may be `catalog` (the
+default of a new one) = the shop's rule; an item without the option is
+`always`. A category is kept while anything beneath it is shown by its OWN
+word, or that one would have no way in. Pages, sitemap, breadcrumbs, feeds and
+tiles picked by hand never ask.
 
 - **What stands BETWEEN the products is asked, not known** (PLAN §51, step 4).
   The listing (`index.blade.php` — the catalogue, a category, a filter page)

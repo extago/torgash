@@ -2,11 +2,11 @@
 
 namespace Torgash\Menus;
 
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Torgash\Catalog\Models\Product;
 use Torgash\Catalog\Stock\AvailabilityStatuses;
+use Torgash\Catalog\Support\CategoryVisibility;
 
 /**
  * How many products each category's WHOLE SUBTREE holds for this visitor —
@@ -41,7 +41,8 @@ class CategoryCounts
     /** Off for the admin's preview: it explains the menu as of NOW, not ten minutes ago. */
     protected bool $cached = true;
 
-    public const RULES = ['always', 'listed', 'orderable', 'in_stock'];
+    /** `catalog` — whatever the catalogue's own setting says ({@see CategoryVisibility::shopRule()}). */
+    public const RULES = ['catalog', ...CategoryVisibility::RULES];
 
     public function fresh(): static
     {
@@ -87,14 +88,7 @@ class CategoryCounts
         $ids = fn () => Product::listed()->select('m_catalog_products.id');
 
         $orderable = $statuses->applyOrderable($ids());
-        $inStock = $statuses->applyOrderable($ids())->where(function (Builder $q) use ($statuses) {
-            $untracked = array_keys(array_filter($statuses->all(), fn (array $s) => ! $s['tracks_stock']));
-            $q->where('stock', '>', 0);
-
-            if ($untracked !== []) {
-                $q->orWhereIn('availability_status', $untracked);
-            }
-        });
+        $inStock = $statuses->applyInStock($ids());
 
         $tree = 'with recursive tree(ancestor, id) as ('
             .'select id, id from m_catalog_categories where deleted_at is null '

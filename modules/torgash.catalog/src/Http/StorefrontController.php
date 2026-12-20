@@ -28,6 +28,7 @@ use Torgash\Catalog\Seo\ProductSchema;
 use Torgash\Catalog\Seo\ProductText;
 use Torgash\Catalog\Sorting\Sorts;
 use Torgash\Catalog\Support\CategoryNav;
+use Torgash\Catalog\Support\CategoryVisibility;
 use Torgash\Catalog\Support\CategoryTree;
 use Torgash\Catalog\Support\ListingView;
 
@@ -61,7 +62,8 @@ class StorefrontController extends Controller
     /**
      * The children of the category being shown — the block a visitor drills
      * down with — less those the shop keeps out of it (`shown_in_parent`):
-     * the menus and the list beside the catalogue still have them.
+     * the menus and the list beside the catalogue still have them — and
+     * those with nothing to show, by the shop's rule (CategoryVisibility).
      */
     protected function subcategories(?Category $category): Collection
     {
@@ -71,9 +73,9 @@ class StorefrontController extends Controller
 
         $tree = app(CategoryTree::class);
 
-        return $tree->ordered(listedOnly: true)
+        return app(CategoryVisibility::class)->keep($tree->ordered(listedOnly: true)
             ->filter(fn (Category $c) => (int) $c->parent_id === (int) $category->id && ($c->shown_in_parent ?? true))
-            ->values();
+            ->values());
     }
 
     /**

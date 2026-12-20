@@ -173,5 +173,7 @@
     "Open :category": "Открыть «:category»",
     "Select all on this page": "Выбрать все на странице",
     "selected": "выбрано",
-    "Show the links": "Показать ссылки"
+    "Show the links": "Показать ссылки",
+    "As the catalogue's settings say": "Как в настройках каталога",
+    "A category with a rule of its own follows that one.": "Категория, у которой задано своё правило, следует ему."
 }

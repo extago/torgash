@@ -5,6 +5,7 @@ namespace Torgash\Catalog\Support;
 use Illuminate\Support\Facades\DB;
 use Torgash\Catalog\Models\Category;
 use Torgash\Catalog\Models\Product;
+use Torgash\Catalog\Stock\AvailabilityStatuses;
 
 /**
  * How many products the visitor is shown in each of these categories — the
@@ -25,9 +26,10 @@ class CategoryCounts
 {
     /**
      * @param  iterable<Category|int>  $categories
+     * @param  string  $rule  `listed`, or only what is `orderable` / `in_stock` (CategoryVisibility)
      * @return array<int, int>  category id => products; a category with none is absent
      */
-    public function of(iterable $categories): array
+    public function of(iterable $categories, string $rule = 'listed'): array
     {
         [$owners, $members] = self::subtrees($categories);
 
@@ -36,6 +38,13 @@ class CategoryCounts
         }
 
         $cards = app(VariationCards::class)->inUse();
+        $products = Product::listed()->select('m_catalog_products.id');
+
+        match ($rule) {
+            'orderable' => app(AvailabilityStatuses::class)->applyOrderable($products),
+            'in_stock' => app(AvailabilityStatuses::class)->applyInStock($products),
+            default => null,
+        };
 
         return DB::query()
             ->fromRaw('unnest(?::bigint[], ?::bigint[]) as nav(owner, member)', [
@@ -43,7 +52,7 @@ class CategoryCounts
                 '{'.implode(',', $members).'}',
             ])
             ->join('m_catalog_category_product as cp', 'cp.category_id', '=', 'nav.member')
-            ->whereIn('cp.product_id', Product::listed()->select('m_catalog_products.id')->toBase())
+            ->whereIn('cp.product_id', $products->toBase())
             ->when($cards, fn ($query) => $query->join('m_catalog_products as card', 'card.id', '=', 'cp.product_id'))
             ->groupBy('nav.owner')
             ->selectRaw('nav.owner, count(distinct '.($cards ? VariationCards::keySql('card') : 'cp.product_id').') as n')

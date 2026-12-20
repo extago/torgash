@@ -284,6 +284,23 @@ class AvailabilityStatuses
     }
 
     /**
+     * Narrower still: orderable AND on a shelf — a preorder with nothing left
+     * does not count, a status whose number means nothing ("unlimited") does.
+     */
+    public function applyInStock(Builder $query): Builder
+    {
+        $untracked = array_keys(array_filter($this->all(), fn (array $def) => ! $def['tracks_stock']));
+
+        return $this->applyOrderable($query)->where(function (Builder $q) use ($untracked) {
+            $q->where('stock', '>', 0);
+
+            if ($untracked !== []) {
+                $q->orWhereIn('availability_status', $untracked);
+            }
+        });
+    }
+
+    /**
      * The same line applyOrderable() draws, as an SQL expression worth 1 or 0
      * — for ranking inside a query rather than narrowing it (the member a
      * catalogue card shows, Support\VariationCards).

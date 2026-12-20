@@ -87,7 +87,7 @@ class CategoryNavTest extends TestCase
     public function test_hiding_empty_categories_never_hides_the_one_the_visitor_is_in(): void
     {
         $this->set('category_nav_mode', 'branch');
-        $this->set('category_nav_hide_empty', true);
+        $this->set('category_show_when', 'listed');
 
         $rows = app(CategoryNav::class)->rows($this->empty);
         $names = array_column($this->summary($rows), 0);

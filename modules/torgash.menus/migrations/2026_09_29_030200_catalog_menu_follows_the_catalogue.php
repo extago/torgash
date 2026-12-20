@@ -30,7 +30,7 @@ return new class extends Migration
             'name' => '{}',
             'kind' => 'category',
             'source_category_id' => null,
-            'options' => json_encode(['depth' => 2, 'replace' => true, 'show_when' => 'always', 'child_icons' => true]),
+            'options' => json_encode(['depth' => 2, 'replace' => true, 'show_when' => 'catalog', 'child_icons' => true]),
             'sort' => 10,
             'enabled' => true,
             'created_at' => now(),

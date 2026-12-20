@@ -2,6 +2,7 @@
 
 namespace App\Core\Settings;
 
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
@@ -136,7 +137,7 @@ class SettingsManager
     protected function loadEverything(): void
     {
         try {
-            $rows = DB::table('settings')->get(['module', 'key', 'storefront_id', 'value']);
+            $rows = $this->rows();
         } catch (Throwable) {
             return;
         }
@@ -146,6 +147,41 @@ class SettingsManager
         }
 
         $this->everything = true;
+    }
+
+    /**
+     * The table's rows — inside a transaction behind a savepoint. Postgres
+     * gives up on the whole transaction after one failed statement, caught or
+     * not, so a setting asked for while the first migrations run (the page
+     * cache asks on every write) broke the migration it was asked in, and no
+     * shop could be installed into an empty database (0.5.22).
+     *
+     * On the PDO itself: a nested DB::transaction() would be a transaction of
+     * its own to whoever waits for the outer one to commit.
+     */
+    protected function rows(): Collection
+    {
+        $connection = DB::connection();
+        $read = fn () => $connection->table('settings')->get(['module', 'key', 'storefront_id', 'value']);
+
+        if ($connection->transactionLevel() === 0) {
+            return $read();
+        }
+
+        $pdo = $connection->getPdo();
+        $pdo->exec('SAVEPOINT torgash_settings');
+
+        try {
+            $rows = $read();
+        } catch (Throwable $e) {
+            $pdo->exec('ROLLBACK TO SAVEPOINT torgash_settings');
+
+            throw $e;
+        } finally {
+            $pdo->exec('RELEASE SAVEPOINT torgash_settings');
+        }
+
+        return $rows;
     }
 
     /** A write: the next read sees the table as it now is. */

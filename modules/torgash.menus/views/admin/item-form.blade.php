@@ -12,7 +12,7 @@
 
     <form method="POST"
           action="{{ $item->exists ? route('admin.menus.items.update', [$menu, $item]) : route('admin.menus.items.store', $menu) }}"
-          x-data="{ kind: @js(old('kind', $item->kind ?? 'link')), showWhen: @js((string) $opt('show_when', 'always')) }"
+          x-data="{ kind: @js(old('kind', $item->kind ?? 'link')), showWhen: @js((string) $opt('show_when', $item->exists ? 'always' : 'catalog')) }"
           class="flex flex-col gap-4 max-w-4xl">
         @csrf
         @if ($item->exists) @method('PUT') @endif
@@ -142,12 +142,13 @@
                     </fieldset>
                     <fieldset class="fieldset p-0 md:col-span-2"><legend class="fieldset-legend">{{ __('Show a subcategory') }}</legend>
                         <select name="options[show_when]" x-model="showWhen" class="select select-bordered w-full">
+                            <option value="catalog">{{ __('As the catalogue\'s settings say') }}</option>
                             <option value="always">{{ __('Always') }}</option>
                             <option value="listed">{{ __('When it has products at all') }}</option>
                             <option value="orderable">{{ __('When something in it can be bought (a preorder counts)') }}</option>
                             <option value="in_stock">{{ __('When something in it is on the shelf') }}</option>
                         </select>
-                        <div class="text-xs opacity-60">{{ __('Counted through the whole branch, for the products THIS visitor is shown — with a pickup point chosen and "hide the rest" on, by that point\'s assortment.') }}</div>
+                        <div class="text-xs opacity-60">{{ __('Counted through the whole branch, for the products THIS visitor is shown — with a pickup point chosen and "hide the rest" on, by that point\'s assortment.') }} {{ __('A category with a rule of its own follows that one.') }}</div>
                     </fieldset>
                 </div>
 

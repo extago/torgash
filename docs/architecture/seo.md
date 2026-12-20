@@ -103,6 +103,14 @@ this file is the reasoning. Read it before changing anything it covers.
   other module's class. Image alt/title ride the same template row and reach
   media through `media.image.alt` (`Gallery::altFor()`), so neither module
   knows the other.
+- **`index.php` is in no address.** `/index.php/catalog` answers 200 and the
+  framework writes every link of the page, canonical included, with the file in
+  it, while the page cache files the copy by the path alone: one such visit gave
+  every guest those links (a live shop, 2026-12-20). `NormaliseUrl` sends a GET
+  to the clean address with a 301, always, with no switch; a POST, the admin and
+  the API go on as if asked at the clean address (`readAs()`), so what they
+  write is clean too. `/index.php?dispatch=…` is asked of the redirect table
+  first.
 - **Redirects are core's, and core answers for them last.** The table fills
   itself on every slug change; `/admin/redirects` is where a migration's file of
   "old address → new address" goes (paste or upload, comma or semicolon).

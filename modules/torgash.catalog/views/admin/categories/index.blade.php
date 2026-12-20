@@ -140,6 +140,11 @@
                                                     @endif
                                                     /catalog/{{ $category->slug }}
                                                 </div>
+                                                @isset($leftOut[$category->id])
+                                                    <div class="text-xs text-warning flex items-center gap-1" title="{{ __('Left out of the menus, the category list and the subcategories until it has something to show. Its page opens by its address.') }}">
+                                                        <x-icon name="eye-off" size="sm" /> {{ \Torgash\Catalog\Support\CategoryVisibility::reason($leftOut[$category->id]) }}
+                                                    </div>
+                                                @endisset
                                             </div>
                                         </div>
                                     </td>

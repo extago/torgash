@@ -8,8 +8,9 @@
 --}}
 @php
     $catsTree = app(\Torgash\Catalog\Support\CategoryTree::class);
-    $catsRoots = collect($catsTree->ordered(listedOnly: true))->filter(fn ($c) => $c->parent_id === null)->values();
-    $catsChildren = collect($catsTree->ordered(listedOnly: true))->groupBy('parent_id');
+    $catsListed = app(\Torgash\Catalog\Support\CategoryVisibility::class)->keep(collect($catsTree->ordered(listedOnly: true)));
+    $catsRoots = $catsListed->filter(fn ($c) => $c->parent_id === null)->values();
+    $catsChildren = $catsListed->groupBy('parent_id');
     $catsHeading = trim((string) ($settings['heading'] ?? ''));
     $catsIcon = fn ($category) => $category->lucideIcon();
 @endphp

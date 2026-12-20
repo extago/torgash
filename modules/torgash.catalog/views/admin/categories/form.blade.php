@@ -216,6 +216,15 @@
                             </label>
                             <p class="label text-xs opacity-60 whitespace-normal">{{ __('Untick to leave it out of the tiles and buttons on its parent\'s page — the menus and the list beside the catalogue still have it.') }}</p>
                         </div>
+                        <fieldset class="fieldset p-0"><legend class="fieldset-legend">{{ __('When it has nothing to show') }}</legend>
+                            <select name="show_when" class="select select-bordered w-full">
+                                <option value="">{{ __('As the shop\'s settings say') }}</option>
+                                @foreach (['always' => __('Keep it in the lists'), 'listed' => __('Leave it out when it has no products'), 'orderable' => __('Leave it out when nothing in it can be bought')] as $showWhenValue => $showWhenText)
+                                    <option value="{{ $showWhenValue }}" @selected(old('show_when', $category->show_when) === $showWhenValue)>{{ $showWhenText }}</option>
+                                @endforeach
+                            </select>
+                            <p class="label whitespace-normal">{{ __('In the menus, the list beside the catalogue and the subcategories on its parent\'s page. Counted with everything under it; the page itself always opens by its address. The shop\'s rule is in the Catalog module\'s settings.') }}</p>
+                        </fieldset>
                     </div>
                 </section>
 

@@ -1002,3 +1002,15 @@ partials keep scripts in the footer), and the one-click purchase for a counter
 would have been the first: nothing fails, the purchase is just never counted.
 An answer tells the page with `HX-Trigger` — an event with its detail — and a
 script already on the page acts on it.
+
+## A caught query error still breaks the transaction
+
+`try { DB::table('settings')->get() } catch (Throwable) { return; }` looks
+harmless and is, outside a transaction. Inside one Postgres answers everything
+after it with 25P02, so the page cache asking for its setting while the first
+migrations ran made 0.5.22 impossible to install into an empty database. A
+query that may fail is either not asked or asked behind a savepoint.
+
+The suite could not see it: its schema is built by a process that had read the
+settings before the tables were dropped, and the shops we try releases on were
+all installed long ago. A release is tried as an UPDATE and as a NEW shop.

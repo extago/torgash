@@ -10,6 +10,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Torgash\Catalog\Models\Category;
 use Torgash\Catalog\Support\CategoryTree;
+use Torgash\Catalog\Support\CategoryVisibility;
 
 class CategoriesController extends Controller
 {
@@ -43,6 +44,8 @@ class CategoriesController extends Controller
             'filters' => ['q' => $q, 'status' => $status],
             'flat' => $q !== '',
             'productCounts' => $productCounts,
+            // Active ones the storefront's lists leave out now, with the rule.
+            'leftOut' => app(CategoryVisibility::class)->hidden($categories->filter(fn (Category $c) => $c->isListed())),
             'statusCounts' => ['' => $tree->all()->count()] + collect(Category::STATUSES)->mapWithKeys(fn ($s) => [$s => $tree->all()->where('status', $s)->count()])->all(),
             'trashedCount' => Category::onlyTrashed()->count(),
         ]);
@@ -218,6 +221,7 @@ class CategoriesController extends Controller
             'icon_file' => ['nullable', 'file', 'image', 'mimes:png,jpg,jpeg,webp,gif', 'max:512'],
             'tile_file' => ['nullable', 'file', 'image', 'mimes:png,jpg,jpeg,webp,gif', 'max:2048'],
             'subcategories_view' => ['nullable', Rule::in(Category::SUBCATEGORY_VIEWS)],
+            'show_when' => ['nullable', Rule::in(CategoryVisibility::OWN_RULES)],
         ] + MetaFields::rules());
 
         $name = $category?->name ?? [];
@@ -252,6 +256,9 @@ class CategoriesController extends Controller
             'subcategories_view' => $request->has('subcategories_view')
                 ? (($validated['subcategories_view'] ?? null) ?: null)
                 : $category?->subcategories_view,
+            'show_when' => $request->has('show_when')
+                ? (($validated['show_when'] ?? null) ?: null)
+                : $category?->show_when,
             'shown_in_parent' => $request->has('shown_in_parent')
                 ? $request->boolean('shown_in_parent')
                 : ($category?->shown_in_parent ?? true),

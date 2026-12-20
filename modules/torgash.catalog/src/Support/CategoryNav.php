@@ -51,25 +51,22 @@ class CategoryNav
         }
 
         $counts = (bool) setting('torgash.catalog', 'category_nav_counts');
-        $hideEmpty = (bool) setting('torgash.catalog', 'category_nav_hide_empty');
 
-        if ($counts || $hideEmpty) {
+        // Never the row the visitor is on, nor the way back up: an empty
+        // category the visitor has reached still needs its own name.
+        $hidden = app(CategoryVisibility::class)->hidden(
+            collect($rows)->filter(fn ($row) => $row['category'] && $row['kind'] === 'item' && ! $row['open'])->pluck('category')
+        );
+
+        if ($hidden !== []) {
+            $rows = array_values(array_filter($rows, fn ($row) => $row['kind'] !== 'item' || $row['open'] || ! isset($hidden[$row['category']?->id ?? 0])));
+        }
+
+        if ($counts) {
             $found = $this->counts($rows);
 
             foreach ($rows as $i => $row) {
                 $rows[$i]['count'] = $found[$row['category']?->id ?? 0] ?? 0;
-            }
-
-            // Never the row the visitor is on, nor the way back up: an empty
-            // category the visitor has reached still needs its own name.
-            if ($hideEmpty) {
-                $rows = array_values(array_filter($rows, fn ($row) => $row['kind'] !== 'item' || $row['count'] > 0));
-            }
-
-            if (! $counts) {
-                foreach ($rows as $i => $row) {
-                    $rows[$i]['count'] = null;
-                }
             }
         }
 

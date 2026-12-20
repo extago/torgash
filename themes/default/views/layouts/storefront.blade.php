@@ -117,8 +117,13 @@
 
             return $code !== '' && $menuBuilder && $menuBuilder->exists($code) ? collect($menuBuilder->nodes($code)) : null;
         };
-        $categoryTree = app(\Torgash\Catalog\Support\CategoryTree::class)->all()->filter(fn ($c) => $c->isListed())->groupBy(fn ($c) => (int) $c->parent_id);
-        $categoryNodes = function (int $parentId, int $levels) use (&$categoryNodes, $categoryTree) {
+        // Read only when a menu falls back to it: leaving empty categories out counts products.
+        $categoryTree = null;
+        $categoryNodes = function (int $parentId, int $levels) use (&$categoryNodes, &$categoryTree) {
+            $categoryTree ??= app(\Torgash\Catalog\Support\CategoryVisibility::class)
+                ->keep(collect(app(\Torgash\Catalog\Support\CategoryTree::class)->all()->filter(fn ($c) => $c->isListed())->values()))
+                ->groupBy(fn ($c) => (int) $c->parent_id);
+
             return $categoryTree->get($parentId, collect())->map(fn ($category) => (object) [
                 'id' => 'c'.$category->id, 'kind' => 'category', 'label' => (string) $category->t('name'),
                 'href' => route('catalog.category', $category->slug),

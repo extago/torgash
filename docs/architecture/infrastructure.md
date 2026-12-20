@@ -417,6 +417,13 @@ everything that needs it (`blocked()` is transitive: their code calls classes
 that are not loaded). The modules screen says why. One module that does not
 fit never takes the shop down.
 
+**A setting may be asked for before its table exists** (the page cache asks on
+every write, the first migrations included). `SettingsManager::rows()` reads
+behind a savepoint inside a transaction: Postgres gives up on the whole
+transaction after one failed statement, caught or not. Anything else that
+"tries" a query during an install needs the same. `EmptyDatabaseTest` creates
+the tables in a database with nothing in it, in a process of its own.
+
 **A module's migrations land all together or not at all**
 (`ModuleManager::migrate()`, install and `upgrade()`): one transaction around
 the whole `migrate --path` run, each migration's own becoming a savepoint —

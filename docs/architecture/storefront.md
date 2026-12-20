@@ -348,8 +348,8 @@ this file is the reasoning. Read it before changing anything it covers.
   pointed at BY NAME through `menus.pages` (a module registers its own —
   `route:wishlist.index`, `page:12`), because a typed `/sale` takes a Russian
   reader to the English page and outlives an uninstalled module. A category
-  item opens itself (depth, `show_when` = always / listed / orderable /
-  in_stock, `replace` to stand its children in its place — "the whole
+  item opens itself (depth, `show_when` = catalog (the shop's rule,
+  `CategoryVisibility`) / always / listed / orderable / in_stock, `replace` to stand its children in its place — "the whole
   catalogue" is a category item with no category), counted by
   `Torgash\Menus\CategoryCounts` in ONE query per page over
   `Product::listed()` (so a chosen pickup point narrows it), cached under the

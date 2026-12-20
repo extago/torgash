@@ -35,6 +35,30 @@ Catalog → Categories → the category → **Subcategories**:
   category out of its parent's tiles. The menus and the list beside the
   catalogue still show it.
 
+## When there is nothing to sell
+
+An empty category in a menu is a dead end. When to leave it out is the
+Catalog module's setting **Show a category in the lists**: always, when it has
+products at all, when something in it can be bought, or when something is on
+the shelf. It governs the list beside the catalogue, the subcategories on a
+category's page and the automatic menus. A menu item made by hand is set to
+"As the catalogue's settings say" or given a rule of its own.
+
+- The whole branch counts: "Smartphones" stays while anything in any of its
+  subcategories can be bought.
+- When products arrive, the category comes back by itself.
+- The page of a category left out opens by its address and stays in the
+  sitemap.
+- Tiles picked by hand in the "Category tiles" block are never left out.
+
+An exception is made on the category itself, **When it has nothing to show**:
+a "coming soon" line stays while empty, a discontinued one goes when the last
+is sold. The category's word beats both the shop's setting and a menu item's
+rule. When an empty category holds one that is shown by its own rule, both
+are shown.
+
+The admin's category list marks the ones left out, with the reason.
+
 ## The pictures
 
 A tile shows, in this order:
