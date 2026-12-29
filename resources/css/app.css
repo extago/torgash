@@ -1776,6 +1776,53 @@ html:not(.torgash-js) .torgash-js-only { display: none !important; }
     background: radial-gradient(farthest-side at 100% 50%, oklch(0% 0 0 / 0.16), transparent) right / 0.75rem 100% no-repeat;
 }
 
+/* A long table whose head stays on screen (`admin-sticky-head` on its
+   box): under the page's header and an edit screen's bar, whose foot
+   admin-scroll.js measures into --admin-head-top. A table that fits needs
+   no scroll box, so its head simply sticks to the page. One that does not
+   fit scrolls inside its box, and a head in a scroll box sticks to the box
+   — there the script moves it along. A phone's cards have no head. */
+@media (width >= 48rem) {
+    .torgash-admin .admin-sticky-head:not([data-scroll-table]) { overflow: clip visible; }
+    .torgash-admin .admin-sticky-head:not([data-scroll-table]) > table > thead > tr > th {
+        position: sticky; top: var(--admin-head-top, 4rem); z-index: 3;
+    }
+    .torgash-admin .admin-sticky-head[data-scroll-table] > table > thead { position: relative; z-index: 3; }
+    .torgash-admin .admin-sticky-head > table > thead > tr > th {
+        background-color: var(--color-base-100); box-shadow: inset 0 -1px var(--color-base-300);
+    }
+}
+/* …and whose last column, the row's buttons, stays at the far edge while
+   the rest slides under it (`admin-sticky-actions`): Save must not have to
+   be scrolled to. */
+.torgash-admin .admin-sticky-actions[data-scroll-table] > table > * > tr > :last-child:not([colspan]) {
+    position: sticky; right: 0; z-index: 1; background-color: var(--color-base-100);
+}
+.torgash-admin .admin-sticky-actions[data-scroll-table][data-more] > table > * > tr > :last-child:not([colspan]) {
+    box-shadow: -8px 0 8px -8px oklch(0% 0 0 / 0.3);
+}
+/* A column head that sorts: the whole word is the button, the arrows say
+   which way (aria-sort on the <th>). A long heading takes two lines rather
+   than the width of the column's values. */
+.torgash-admin th:has(> .admin-sort) { white-space: normal; }
+.admin-sort { display: flex; width: 100%; align-items: center; gap: 0.25rem; text-align: start; line-height: 1.25; cursor: pointer; }
+.admin-sort:hover { color: var(--color-base-content); }
+.admin-sort > .admin-sort-none { opacity: 0.4; }
+.admin-sort:hover > .admin-sort-none { opacity: 0.8; }
+.admin-sort > :is(.admin-sort-asc, .admin-sort-desc),
+th:is([aria-sort="ascending"], [aria-sort="descending"]) > .admin-sort > .admin-sort-none { display: none; }
+th[aria-sort="ascending"] > .admin-sort > .admin-sort-asc,
+th[aria-sort="descending"] > .admin-sort > .admin-sort-desc { display: block; color: var(--color-primary); }
+/* A row of the Variations tab. The tint is a layer, so that a cell kept in
+   place over sliding ones is opaque and still the colour of its row. */
+.variant-row { --row-tint: transparent; }
+.variant-row.is-same-card { --row-tint: color-mix(in oklab, var(--color-primary) 5%, transparent); }
+.variant-row.is-this { --row-tint: color-mix(in oklab, var(--color-primary) 10%, transparent); }
+.variant-row.is-duplicate { --row-tint: color-mix(in oklab, var(--color-warning) 10%, transparent); }
+.variant-row.is-editing { --row-tint: color-mix(in oklab, var(--color-base-content) 5%, transparent); }
+.table:not(.admin-cards) > tbody > .variant-row > td,
+.admin-cards > tbody > .variant-row { background-image: linear-gradient(var(--row-tint), var(--row-tint)); }
+
 /* The gallery editor on a phone: one photo per row — a 6rem picture with
    its caption fields beside it and the tools under both — instead of two
    columns of cards each folding its tools into three rows. The upload

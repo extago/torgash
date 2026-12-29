@@ -269,21 +269,37 @@ this file is the reasoning. Read it before changing anything it covers.
   `primaryImageUrl()`, `t()` (INHERITED_TEXT), `featureRows()` and
   `shownAssignments()`; the editor reads the product's own.
 - **The Variations tab is where a group is RUN, not only read** (2026-11-05).
-  Its table (`_variant-row`) is the products list's quick edit: a row
-  opens its SKU, price and stock in place, Enter or the tick saves through
-  `products.quick` and the row comes back drawn afresh, the status is the
-  badge's menu (`products.status`) — `rowResponse()` draws the tab's row
-  when `?row=variant&for=<id>` is in the address. The table stands INSIDE
-  the product's form and HTMX sends the enclosing form's values with every
-  non-GET request, so a row's fields are named `variant[…]` (the form has
-  `price` too; the last to arrive wins), belong to a hidden sibling form
-  OF THEIR OWN ROW (`form="variant-quick-<id>"` — one form for all rows
-  held every row's fields, and the last row's SKU arrived as this one's),
-  and `hx-params` keeps only the row's three. Rows stand by CARD
+  Its table (`_variants-table`, a row `_variant-row`) is edited in place:
+  a click opens a row at the cell clicked — name (the content language's),
+  SKU, the answers on the variation characteristics, price, stock — Enter
+  or the tick saves it, Esc puts it back, "Edit all rows" opens the lot and
+  saves them in one request, the status is the badge's menu
+  (`products.status?row=variant&for=<id>`). All of it goes to
+  `products.variants` (`updateVariants()`): `variants[<id>][…]` holds ONLY
+  the fields changed, each row stands or falls alone, and the WHOLE table
+  comes back — one answer changed moves a row to another card, makes a
+  duplicate of another, drops a column. What must outlive the swap (open
+  rows, what is typed in them, the sorting) lives in the section around it,
+  `assets/variants-table.js`. The rules it is built on:
+  the table stands INSIDE the product's form, so its fields belong to the
+  hidden sibling form `variant-quick` and carry `data-field`, no `name`;
+  the product being edited is a row too, so what its row saves is copied
+  into the form's fields, and the form's Save saves the open rows first —
+  either alone would undo the other; a list's values stand once in a
+  `<template>` and are put into a select when its row opens; a column asked
+  for by `?cols=` stays after its values stopped differing
+  (`Variations::withColumns()`), or there would be nowhere to put a slip
+  right; a changed value swaps its word in the name's FIELD, never behind
+  the staff's back; two rows may be made the same (trading values needs
+  it) — the younger is marked a duplicate at once. No `id` on a row: htmx
+  pairs swapped elements by id and puts back the attributes Alpine changed.
+  Rows stand by CARD
   (`Variations::axesForTable()` — card axes first — and `tableRows()`:
   by the card axes' values in the values' own order, then the chosen
-  ones, then id, a heading per card when both kinds exist); the order of
-  values is the characteristic's, the column head links there. "In the
+  ones, then id, a heading per card when both kinds exist); a column head
+  sorts (the headings step aside, a third click brings the cards back), by
+  the values' own order where the shop has set one; that order is the
+  characteristic's, linked under the table. "In the
   list" opens the group in the products list (the search matches the
   group word whole) for the bulk dialog.
   **"Add variation" is not "Duplicate"** (`Support\VariationMaker`,

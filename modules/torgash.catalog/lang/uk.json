@@ -1301,7 +1301,6 @@
     "Add variation": "Додати варіацію",
     "Choose at least one value that tells the new variation apart.": "Позначте хоча б одне значення, яким нова варіація відрізняється.",
     "Chosen on the card: a new value stays on this product's card and shows its photos.": "Обирається на картці: нове значення лишається в картці цього товару й показує її фото.",
-    "Click a row to change its SKU, price or stock in place; the status switches from its badge.": "Натисніть на рядок, щоб змінити артикул, ціну чи залишок на місці; статус перемикається за його значком.",
     "Every value is a card of its own in the catalogue: a new one wants photos of its own and shows this product's until it has them.": "Кожне значення — своя картка в каталозі: новій потрібні свої фото, а доти показуються фото цього товару.",
     "Give this product a variation group first.": "Спершу задайте товару групу варіацій.",
     "In the list": "У списку",
@@ -1311,7 +1310,6 @@
     "Switch on right away": "Увімкнути одразу",
     "That is :n products at once; the most one click makes is :max.": "Це :n товарів за раз; одним натисканням створюється не більше :max.",
     "The new product is named after this one with the value swapped in. It copies the group, categories, labels, prices, weight and the other characteristics; the photos, description and tabs are not copied but shown from this product until the new one gets its own.": "Новий товар називається як цей, з підставленим значенням. Він копіює групу, категорії, мітки, ціни, вагу та решту характеристик; фото, опис і вкладки не копіюються, а показуються від цього товару, доки в нового не з'являться свої.",
-    "The order of the values in the picker is set on the characteristic.": "Порядок значень у перемикачі задається в характеристиці.",
     "The whole group in the products list — tick them there to change prices by a percent at once.": "Уся група в списку товарів — позначте їх там, щоб змінити ціни на відсоток разом.",
     "This product has no value on any variation characteristic yet. Give it one on the Attributes tab and save; a new variation is then this product with another value.": "У цього товару поки немає значення жодної характеристики-осі. Задайте його на вкладці «Характеристики» і збережіть; нова варіація — це цей товар з іншим значенням.",
     "Tick the values the new products should have; this product's own are ticked. Several values on one row make one product each; several rows multiply — red × 40, 42, 44 is three products.": "Позначте значення, які мають бути в нових товарів; значення цього товару вже позначені. Кілька значень в одному рядку — по товару на кожне; кілька рядків перемножуються: червоний × 40, 42, 44 — три товари.",
@@ -1379,5 +1377,12 @@
     "Out of the lists: nothing to buy": "Прихована зі списків: нічого купити",
     "Out of the lists: nothing on the shelf": "Прихована зі списків: нічого немає на залишку",
     "Out of the lists: no products": "Прихована зі списків: немає товарів",
-    "Left out of the menus, the category list and the subcategories until it has something to show. Its page opens by its address.": "Не показується в меню, списку категорій і серед підкатегорій, доки в ній нічого показати. Її сторінка відкривається за адресою."
+    "Left out of the menus, the category list and the subcategories until it has something to show. Its page opens by its address.": "Не показується в меню, списку категорій і серед підкатегорій, доки в ній нічого показати. Її сторінка відкривається за адресою.",
+    "Click a row to change it in place: the name, SKU, characteristics, price and stock. Enter saves, Esc cancels; the status switches from its badge.": "Натисніть на рядок, щоб змінити на місці назву, артикул, характеристики, ціну й залишок. Enter зберігає, Esc скасовує; статус перемикається за його значком.",
+    "The values and their order are set on the characteristic:": "Значення та їхній порядок налаштовуються в самій характеристиці:",
+    "Edit all rows": "Редагувати всі",
+    "Save the rows": "Зберегти рядки",
+    "Sort by this column; a third click brings back the usual order.": "Сортувати за цією колонкою; третє натискання поверне звичайний порядок.",
+    "Not saved: the server did not answer. What you typed is still here — try again.": "Не збережено: сервер не відповів. Введене лишилося на місці — спробуйте ще раз.",
+    "Code of the group": "Код групи"
 }

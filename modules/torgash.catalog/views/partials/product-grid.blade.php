@@ -25,7 +25,8 @@
     @if (($gridLayout ?? 'grid') === 'list')
         {{-- Rows instead of cards — the listing's "list" view
              (Support\ListingView). Same primed set, same hooks. --}}
-        <div class="bg-base-100 border border-base-300 rounded-box divide-y divide-base-300 overflow-hidden" data-grid-cards>
+        <div class="bg-base-100 border border-base-300 rounded-box overflow-hidden">
+        <div class="divide-y divide-base-300" data-grid-cards>
             @foreach ($products as $product)
                 @if ($loop->index > 0 && isset($gridInsertsAt[$loop->index]))
                     <div class="torgash-listing-insert p-3">{!! $gridInsertsAt[$loop->index] !!}</div>
@@ -37,6 +38,7 @@
             @endforeach
         </div>
         @include('torgash.catalog::partials.listing-skeleton', ['skeletonRows' => true])
+        </div>
     @else
     <div @if ($gridRevealing) x-data="{ shown: {{ $gridRevealStep }} }" @endif>
     <div class="bg-base-100 border border-base-300 rounded-box">

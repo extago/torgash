@@ -11,8 +11,8 @@
     aria-hidden: a screen reader hears the busy region (aria-busy), not grey boxes.
 --}}
 @if ($row)
-    <div {{ $attributes->class('flex items-center gap-4 p-3') }} aria-hidden="true">
-        <div class="skeleton w-20 h-20 shrink-0"></div>
+    <div {{ $attributes->class('flex items-center gap-4 px-4 py-3') }} aria-hidden="true">
+        <div class="skeleton w-16 sm:w-18 aspect-square shrink-0"></div>
         <div class="flex-1 flex flex-col gap-2">
             <div class="skeleton h-4 w-3/4"></div>
             <div class="skeleton h-3 w-1/2"></div>

@@ -7,10 +7,9 @@
 @if ($products instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator && $products->hasMorePages())
     @php $skeletonCount = min($products->perPage(), $products->total() - $products->lastItem(), 2 * ($skeletonCols ?? 4)); @endphp
     @if ($skeletonRows)
-        {{-- The list's rows sit in a panel of their own and this comes after
-             it, on the page's grey — so it is a panel too (the grid's cards
-             have it inside theirs). --}}
-        <div id="listing-skeleton" class="torgash-skeleton-when-busy mt-3 bg-base-100 border border-base-300 rounded-box overflow-hidden divide-y divide-base-300" aria-hidden="true">
+        {{-- Inside the rows' own panel, as the grid's cards have it: the new
+             rows take the place of these, so nothing moves when they come. --}}
+        <div id="listing-skeleton" class="torgash-skeleton-when-busy border-t border-base-300 divide-y divide-base-300" aria-hidden="true">
             @for ($skeletonI = 0; $skeletonI < min($skeletonCount, 4); $skeletonI++)
                 <x-skeleton-card row />
             @endfor

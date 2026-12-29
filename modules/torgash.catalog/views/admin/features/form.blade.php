@@ -160,7 +160,7 @@
                                 <span class="w-16 shrink-0" x-show="isColor">{{ __('Swatch') }}</span>
                                 <span class="grow">{{ __('Value') }}</span>
                                 <span class="w-36 shrink-0">{{ __('Code') }}</span>
-                                <span class="w-16 shrink-0"></span>
+                                <span class="shrink-0" :class="purpose === 'brand' ? 'w-32' : 'w-16'"></span>
                             </div>
                             <template x-for="(row, i) in values" :key="i">
                                 <div class="flex gap-2 items-start">
@@ -193,7 +193,7 @@
                                     </div>
                                     <input type="text" x-model="row.code" aria-label="{{ __('Code') }}"
                                            class="input input-bordered w-36 font-mono shrink-0" placeholder="{{ __('auto') }}">
-                                    <span class="w-16 shrink-0 flex items-center justify-end gap-1">
+                                    <span class="shrink-0 h-10 flex items-center justify-end gap-1" :class="purpose === 'brand' ? 'w-32' : 'w-16'">
                                         @if ($feature->exists)
                                             <a x-show="purpose === 'brand' && row.id" :href="'{{ url('admin/catalog/features/'.$feature->id.'/values') }}/' + row.id + '/edit'"
                                                class="btn btn-ghost btn-sm" title="{{ __('Edit brand page') }}">{{ __('Page') }}</a>

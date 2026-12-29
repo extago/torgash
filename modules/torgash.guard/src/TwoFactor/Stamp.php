@@ -73,8 +73,22 @@ class Stamp
      */
     public function remember(Request $request): void
     {
-        if ($request->isMethod('GET') && ! $request->expectsJson()) {
-            session()->put('url.intended', $request->fullUrl());
+        if (! $request->isMethod('GET') || $request->expectsJson()) {
+            return;
         }
+
+        $page = $request->fullUrl();
+
+        // A piece of a page asked for by HTMX (the bell, every minute): they
+        // are on the page it belongs to, and that is where they come back.
+        if (\App\Core\Http\RememberPages::isFragment($request)) {
+            $page = (string) $request->header('HX-Current-URL', '');
+
+            if (! str_starts_with($page, $request->getSchemeAndHttpHost().'/')) {
+                return;
+            }
+        }
+
+        session()->put('url.intended', $page);
     }
 }

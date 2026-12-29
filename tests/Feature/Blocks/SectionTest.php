@@ -28,11 +28,11 @@ class SectionTest extends TestCase
     public function test_only_what_the_section_knows_is_kept(): void
     {
         $this->assertNull(Section::accept(['width' => 'page', 'background' => '', 'space' => 'none']), 'the plain band needs no column');
-        $this->assertSame(['width' => 'band', 'background' => 'dark', 'colour' => null, 'space' => 'large', 'class' => null],
-            Section::accept(['width' => 'band', 'background' => 'dark', 'colour' => '#123456', 'space' => 'large']));
-        $this->assertSame(['width' => 'full', 'background' => 'colour', 'colour' => '#ffdd2d', 'space' => 'none', 'class' => null],
+        $this->assertSame(['width' => 'band', 'background' => 'dark', 'colour' => null, 'above' => 'large', 'below' => 'large', 'class' => null],
+            Section::accept(['width' => 'band', 'background' => 'dark', 'colour' => '#123456', 'space' => 'large']), 'the one space of before is both sides');
+        $this->assertSame(['width' => 'full', 'background' => 'colour', 'colour' => '#ffdd2d', 'above' => 'none', 'below' => 'none', 'class' => null],
             Section::accept(['width' => 'full', 'background' => 'colour', 'colour' => '#FFDD2D']));
-        $this->assertSame(['width' => 'full', 'background' => '', 'colour' => null, 'space' => 'none', 'class' => null],
+        $this->assertSame(['width' => 'full', 'background' => '', 'colour' => null, 'above' => 'none', 'below' => 'none', 'class' => null],
             Section::accept(['width' => 'full', 'background' => 'colour', 'colour' => 'red; } body {']), 'a colour that is not a #hex is no background');
         $this->assertNull(Section::accept(['width' => 'everywhere', 'background' => 'bg-[url(x)]', 'space' => 'huge']));
     }
@@ -46,12 +46,26 @@ class SectionTest extends TestCase
 
         $out = app(ZoneRenderer::class)->render(Block::where('zone', $this->zone)->orderBy('sort')->get());
 
-        $this->assertMatchesRegularExpression('#<section class="torgash-section torgash-section-band bg-neutral text-neutral-content py-8 md:py-10"><div class="torgash-section-inner"><div[^>]*><p>Alone#', $out);
+        $this->assertMatchesRegularExpression('#<section class="torgash-section torgash-section-band bg-neutral text-neutral-content pt-8 md:pt-10 pb-8 md:pb-10"><div class="torgash-section-inner"><div[^>]*><p>Alone#', $out);
         // The row: one band, the first column's.
         $this->assertSame(1, substr_count($out, 'torgash-section-full'));
         $this->assertMatchesRegularExpression('#torgash-section-full[^>]*style="background-color: \#ffdd2d"><div class="torgash-section-inner"><div class="torgash-block-row#', $out);
         $this->assertSame(2, substr_count($out, '<section class="torgash-section'), 'the plain block has no band');
         $this->assertNotNull($alone->fresh()->section);
+    }
+
+    public function test_room_above_and_below_are_asked_for_apart(): void
+    {
+        $below = Section::accept(['width' => 'page', 'above' => 'none', 'below' => 'large']);
+        $this->assertSame('<section class="torgash-section torgash-section-page pb-12 md:pb-16"><div class="torgash-section-inner">x</div></section>', Section::wrap($below, 'x'));
+        $this->assertSame(__('The page\'s width').' · '.__('room below: :space', ['space' => mb_strtolower(__('A lot'))]), Section::summary($below));
+
+        // A background pads itself only when neither side was asked for.
+        $this->assertStringContainsString('bg-neutral text-neutral-content pt-4"', Section::wrap(['background' => 'dark', 'above' => 'small'], 'x'));
+        $this->assertStringContainsString('bg-neutral text-neutral-content py-4"', Section::wrap(['background' => 'dark'], 'x'));
+
+        // What the form says wins over the one space of before.
+        $this->assertNull(Section::accept(['space' => 'large', 'above' => 'none', 'below' => 'none']));
     }
 
     public function test_the_zone_screen_sets_a_rows_section(): void
@@ -66,11 +80,11 @@ class SectionTest extends TestCase
             ->assertSee(route('admin.blocks.section', $left), false);
 
         $this->patch('http://localhost/admin/blocks/'.$left->id.'/section', [
-            'section' => ['width' => 'band', 'background' => 'muted', 'space' => 'small'],
+            'section' => ['width' => 'band', 'background' => 'muted', 'above' => 'none', 'below' => 'small'],
         ])->assertRedirect();
 
         // jsonb sorts its keys: compared as a map, not in order.
-        $this->assertEquals(['width' => 'band', 'background' => 'muted', 'colour' => null, 'space' => 'small', 'class' => null], $left->fresh()->section);
+        $this->assertEquals(['width' => 'band', 'background' => 'muted', 'colour' => null, 'above' => 'none', 'below' => 'small', 'class' => null], $left->fresh()->section);
         $this->get('http://localhost/admin/blocks/zone/'.$this->zone)->assertSee(__('Background across the screen, content the page\'s width'));
 
         // Saving the block's own form leaves its section alone.

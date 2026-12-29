@@ -1301,7 +1301,6 @@
     "Add variation": "Добавить вариацию",
     "Choose at least one value that tells the new variation apart.": "Отметьте хотя бы одно значение, которым новая вариация отличается.",
     "Chosen on the card: a new value stays on this product's card and shows its photos.": "Выбирается на карточке: новое значение остаётся в карточке этого товара и показывает её фото.",
-    "Click a row to change its SKU, price or stock in place; the status switches from its badge.": "Нажмите на строку, чтобы поменять артикул, цену или остаток на месте; статус переключается по его значку.",
     "Every value is a card of its own in the catalogue: a new one wants photos of its own and shows this product's until it has them.": "Каждое значение — своя карточка в каталоге: новой нужны свои фото, а до тех пор показываются фото этого товара.",
     "Give this product a variation group first.": "Сначала задайте товару группу вариаций.",
     "In the list": "В списке",
@@ -1311,7 +1310,6 @@
     "Switch on right away": "Включить сразу",
     "That is :n products at once; the most one click makes is :max.": "Это :n товаров за раз; одним нажатием создаётся не больше :max.",
     "The new product is named after this one with the value swapped in. It copies the group, categories, labels, prices, weight and the other characteristics; the photos, description and tabs are not copied but shown from this product until the new one gets its own.": "Новый товар называется как этот, с подставленным значением. Он копирует группу, категории, метки, цены, вес и остальные характеристики; фото, описание и вкладки не копируются, а показываются от этого товара, пока у нового не появятся свои.",
-    "The order of the values in the picker is set on the characteristic.": "Порядок значений в переключателе задаётся в характеристике.",
     "The whole group in the products list — tick them there to change prices by a percent at once.": "Вся группа в списке товаров — отметьте их там, чтобы изменить цены на процент разом.",
     "This product has no value on any variation characteristic yet. Give it one on the Attributes tab and save; a new variation is then this product with another value.": "У этого товара пока нет значения ни одной характеристики-оси. Задайте его на вкладке «Характеристики» и сохраните; новая вариация — это этот товар с другим значением.",
     "Tick the values the new products should have; this product's own are ticked. Several values on one row make one product each; several rows multiply — red × 40, 42, 44 is three products.": "Отметьте значения, которые должны быть у новых товаров; значения этого товара уже отмечены. Несколько значений в одной строке — по товару на каждое; несколько строк перемножаются: красный × 40, 42, 44 — три товара.",
@@ -1379,5 +1377,12 @@
     "Out of the lists: nothing to buy": "Скрыта из списков: нечего купить",
     "Out of the lists: nothing on the shelf": "Скрыта из списков: ничего нет на остатке",
     "Out of the lists: no products": "Скрыта из списков: нет товаров",
-    "Left out of the menus, the category list and the subcategories until it has something to show. Its page opens by its address.": "Не показывается в меню, списке категорий и среди подкатегорий, пока в ней нечего показать. Её страница открывается по адресу."
+    "Left out of the menus, the category list and the subcategories until it has something to show. Its page opens by its address.": "Не показывается в меню, списке категорий и среди подкатегорий, пока в ней нечего показать. Её страница открывается по адресу.",
+    "Click a row to change it in place: the name, SKU, characteristics, price and stock. Enter saves, Esc cancels; the status switches from its badge.": "Нажмите на строку, чтобы поменять на месте название, артикул, характеристики, цену и остаток. Enter сохраняет, Esc отменяет; статус переключается по его значку.",
+    "The values and their order are set on the characteristic:": "Значения и их порядок настраиваются в самой характеристике:",
+    "Edit all rows": "Править все",
+    "Save the rows": "Сохранить строки",
+    "Sort by this column; a third click brings back the usual order.": "Сортировать по этой колонке; третье нажатие вернёт обычный порядок.",
+    "Not saved: the server did not answer. What you typed is still here — try again.": "Не сохранено: сервер не ответил. Введённое осталось на месте — попробуйте ещё раз.",
+    "Code of the group": "Код группы"
 }

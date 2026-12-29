@@ -14,7 +14,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // A piece of a page HTMX asked for is never "the previous page".
+        $this->app->singleton(\Illuminate\Session\Middleware\StartSession::class, fn ($app) => new \App\Core\Http\RememberPages(
+            $app->make(\Illuminate\Session\SessionManager::class),
+            fn () => $app->make(\Illuminate\Contracts\Cache\Factory::class),
+        ));
     }
 
     /**

@@ -10,7 +10,8 @@ namespace Torgash\Blocks;
  *    a coloured strip behind a slider) or `full` (the content edge to edge
  *    too: a slider across the screen);
  *  - `background`: none, one of the theme's tones, or the shop's own #hex;
- *  - `space`: room above and below;
+ *  - `above`, `below`: the room over and under the content, each its own. A
+ *    band saved before they were two has one `space`, read as both;
  *  - `class`: the shop's own CSS classes on the band (CssClasses), for its
  *    stylesheet to find it by — a band with nothing but a class is still
  *    drawn, or the class would have nothing to stand on.
@@ -32,13 +33,15 @@ class Section
         'primary' => 'bg-primary text-primary-content',
     ];
 
-    public const SPACES = ['none' => '', 'small' => 'py-4', 'medium' => 'py-8 md:py-10', 'large' => 'py-12 md:py-16'];
+    public const ABOVE = ['none' => '', 'small' => 'pt-4', 'medium' => 'pt-8 md:pt-10', 'large' => 'pt-12 md:pt-16'];
+
+    public const BELOW = ['none' => '', 'small' => 'pb-4', 'medium' => 'pb-8 md:pb-10', 'large' => 'pb-12 md:pb-16'];
 
     /**
      * What the form posted, reduced to what this knows — or null when it is
      * the plain page-width band with nothing behind it, which needs no column.
      *
-     * @return array{width: string, background: string, colour: ?string, space: string, class: ?string}|null
+     * @return array{width: string, background: string, colour: ?string, above: string, below: string, class: ?string}|null
      */
     public static function accept(mixed $posted): ?array
     {
@@ -55,14 +58,16 @@ class Section
             $background = '';
         }
 
-        $space = isset(self::SPACES[$posted['space'] ?? '']) ? $posted['space'] : 'none';
+        $room = fn (string $side) => isset(self::ABOVE[$value = (string) ($posted[$side] ?? $posted['space'] ?? '')]) ? $value : 'none';
+        $above = $room('above');
+        $below = $room('below');
         $class = CssClasses::accept($posted['class'] ?? null);
 
-        if ($width === 'page' && $background === '' && $space === 'none' && $class === null) {
+        if ($width === 'page' && $background === '' && $above === 'none' && $below === 'none' && $class === null) {
             return null;
         }
 
-        return ['width' => $width, 'background' => $background, 'colour' => $background === 'colour' ? $colour : null, 'space' => $space, 'class' => $class];
+        return ['width' => $width, 'background' => $background, 'colour' => $background === 'colour' ? $colour : null, 'above' => $above, 'below' => $below, 'class' => $class];
     }
 
     /** The choices as the admin reads them; one list for the form and the zone screen's summary. */
@@ -91,15 +96,20 @@ class Section
             $parts[] = $section['background'] === 'colour' ? $section['colour'] : $labels['background'][$section['background']];
         }
 
-        if ($section['space'] !== 'none') {
-            $parts[] = __('room: :space', ['space' => mb_strtolower($labels['space'][$section['space']])]);
+        $room = fn (string $side) => ['space' => mb_strtolower($labels['space'][$section[$side]])];
+
+        if ($section['above'] === $section['below']) {
+            $parts[] = $section['above'] !== 'none' ? __('room: :space', $room('above')) : null;
+        } else {
+            $parts[] = $section['above'] !== 'none' ? __('room above: :space', $room('above')) : null;
+            $parts[] = $section['below'] !== 'none' ? __('room below: :space', $room('below')) : null;
         }
 
         if ($section['class'] !== null) {
             $parts[] = '.'.str_replace(' ', ' .', $section['class']);
         }
 
-        return implode(' · ', $parts);
+        return implode(' · ', array_filter($parts));
     }
 
     /** The blocks' HTML inside their band; untouched when there is no band to draw. */
@@ -111,9 +121,11 @@ class Section
             return $html;
         }
 
+        $roomless = $section['above'] === 'none' && $section['below'] === 'none';
+
         // Nothing but a class: a plain box to carry it, none of a band's own
         // margins and padding — naming a row must not move it.
-        if ($section['width'] === 'page' && $section['background'] === '' && $section['space'] === 'none') {
+        if ($section['width'] === 'page' && $section['background'] === '' && $roomless) {
             return '<div class="'.$section['class'].'">'.$html.'</div>';
         }
 
@@ -121,9 +133,11 @@ class Section
             'torgash-section',
             'torgash-section-'.$section['width'],
             self::TONES[$section['background']] ?? '',
-            self::SPACES[$section['space']],
-            // A background needs room to show: no "space" still pads it a little.
-            $section['background'] !== '' && $section['space'] === 'none' ? 'py-4' : '',
+            self::ABOVE[$section['above']],
+            self::BELOW[$section['below']],
+            // A background needs room to show: with none asked for on either
+            // side it is still padded a little; one side asked for is an answer.
+            $section['background'] !== '' && $roomless ? 'py-4' : '',
             $section['class'] ?? '',
         ]);
 

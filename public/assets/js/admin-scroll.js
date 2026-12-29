@@ -24,6 +24,11 @@
  * A table that fits is left unmarked, so a wide screen keeps its tables
  * exactly as they were.
  *
+ * A long table's head (`admin-sticky-head` on the box) stays on screen under
+ * the page's bars. Where the table fits, app.css sticks it to the page at
+ * --admin-head-top, measured here; where it scrolls inside its box, sticky
+ * would hold to the box, so the head is moved along with the page instead.
+ *
  * A row of tabs — or of filter buttons: `admin-strip`, a `join` of buttons —
  * is one strip that scrolls on a narrow screen: the active one is brought
  * into view when the page opens.
@@ -98,7 +103,39 @@
         delete box.dataset.tableWidth;
     };
 
+    // Where a head stops: the foot of the edit screen's bar once that has
+    // stuck, or of the page's own header.
+    const barFoot = () => {
+        const bar = document.querySelector('.admin-form-bar');
+        return bar ? (parseFloat(getComputedStyle(bar).top) || 0) + bar.offsetHeight : 64;
+    };
+    const holdHeads = () => {
+        const boxes = document.querySelectorAll('.torgash-admin .admin-sticky-head');
+        if (! boxes.length) return;
+        const foot = barFoot();
+        boxes.forEach((box) => {
+            const table = box.querySelector(':scope > table');
+            const head = table && table.tHead;
+            if (! head) return;
+            box.style.setProperty('--admin-head-top', foot + 'px');
+            if (! box.hasAttribute('data-scroll-table')) {
+                head.style.transform = '';
+                return;
+            }
+            const frame = table.getBoundingClientRect();
+            const shift = Math.min(foot - frame.top, frame.height - head.offsetHeight * 2);
+            head.style.transform = shift > 0 ? `translateY(${shift}px)` : '';
+        });
+    };
+    window.addEventListener('scroll', holdHeads, { capture: true, passive: true });
+    window.addEventListener('resize', holdHeads);
+
     const measure = (box) => {
+        measureBox(box);
+        if (box.classList.contains('admin-sticky-head')) holdHeads();
+    };
+
+    const measureBox = (box) => {
         const table = box.querySelector(':scope > table');
         if (! table) return;
 

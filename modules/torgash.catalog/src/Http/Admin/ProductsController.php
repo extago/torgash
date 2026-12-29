@@ -9,6 +9,8 @@ use App\Http\Controllers\Controller;
 use App\Models\CustomerGroup;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Unique;
@@ -31,7 +33,6 @@ use Torgash\Catalog\Support\CategoryTree;
 use Torgash\Catalog\Support\ShortDescription;
 use Torgash\Catalog\Support\Slugs;
 use Torgash\Catalog\Support\VariationMaker;
-use Torgash\Catalog\Support\Variations;
 use Torgash\Media\Gallery;
 use Torgash\Media\ImageProcessor;
 
@@ -160,13 +161,7 @@ class ProductsController extends Controller
         // has no stock input to send. Requiring it made every such row fail
         // validation with a 422 — which HTMX drops on the floor, so the save
         // just silently did nothing.
-        //
-        // The row of a product's Variations tab posts the same three under
-        // `variant[…]`: that table stands inside the product's own form, whose
-        // `price` and `stock` HTMX would send along with the row's, and the
-        // last one to arrive would win (_variant-row).
-        $input = is_array($request->input('variant')) ? $request->input('variant') : $request->all();
-        $validator = Validator::make($input, [
+        $validator = Validator::make($request->all(), [
             'sku' => ['required', 'string', 'max:190', $this->uniqueRule('sku', $product)],
             'price' => ['required', 'numeric', 'min:0', price_scale()->rule()],
             'stock' => 'sometimes|integer',
@@ -179,27 +174,142 @@ class ProductsController extends Controller
             return $this->rowResponse($product, $validator->errors()->first());
         }
 
-        $validated = $validator->validated();
+        $product->update($this->quickColumns($product, $validator->validated()));
 
-        // Typed in the product's OWN currency — the list screen shows no
-        // currency picker, so the only honest reading of a number typed there
-        // is "the same currency as last time". Converted (or not) by the one
-        // class that owns that arithmetic.
-        $data = ['sku' => $validated['sku']] + app(Prices::class)->columns(
-            ['price' => $validated['price']],
-            $product->price_currency,
-        );
+        return $this->rowResponse($product);
+    }
+
+    /**
+     * SKU, price and stock typed in a row, as columns — only the ones given.
+     *
+     * @param  array{sku?: string, price?: string|float|int, stock?: string|int}  $typed
+     */
+    protected function quickColumns(Product $product, array $typed): array
+    {
+        $data = isset($typed['sku']) ? ['sku' => $typed['sku']] : [];
+
+        // Typed in the product's OWN currency — a row shows no currency
+        // picker, so the only honest reading of a number typed there is "the
+        // same currency as last time". Converted (or not) by the one class
+        // that owns that arithmetic.
+        if (isset($typed['price'])) {
+            $data += app(Prices::class)->columns(['price' => $typed['price']], $product->price_currency);
+        }
 
         // Same guard as the full form: a split product's stock is an aggregate
         // owned by the warehouses module, never writable from here.
-        if (isset($validated['stock'])
+        if (isset($typed['stock'])
             && ! hook_filter('catalog.product.stock_locked', false, ['product' => $product])) {
-            $data['stock'] = (int) $validated['stock'];
+            $data['stock'] = (int) $typed['stock'];
         }
 
-        $product->update($data);
+        return $data;
+    }
 
-        return $this->rowResponse($product);
+    /**
+     * The rows edited in place on the Variations tab: one (its tick) or every
+     * open one at once ("Save all"). `variants[<id>][…]` holds only what was
+     * CHANGED in that row — the name in the content language, the SKU, the
+     * price, the stock, the answers on the variation characteristics — so a
+     * tab left open does not put an old stock back. Each row stands or falls
+     * alone: a refused one keeps its message and stays open, the others are
+     * saved. The whole table comes back, because one answer changed can move
+     * a row to another card, make a duplicate of a different row, or add and
+     * drop a column.
+     */
+    public function updateVariants(Request $request, Product $product)
+    {
+        abort_unless((bool) $product->variation_group, 404);
+
+        $rows = array_filter((array) $request->input('variants'), fn ($row, $id) => is_int($id) && is_array($row), ARRAY_FILTER_USE_BOTH);
+        $members = Product::where('variation_group', $product->variation_group)
+            ->whereKey(array_keys($rows))->orderBy('id')->get();
+        $features = Feature::where('purpose', Feature::PURPOSE_VARIATION)->get()->keyBy('id');
+
+        $errors = [];
+        $saved = [];
+        foreach ($members as $member) {
+            $error = $this->saveVariant($member, $rows[$member->id], $features);
+            if ($error === null) {
+                $saved[] = $member->id;
+            } else {
+                $errors[$member->id] = $error;
+            }
+        }
+
+        return $this->variantsResponse($product, $errors, $saved);
+    }
+
+    /** One row of updateVariants(); the message when it is refused. */
+    protected function saveVariant(Product $member, array $typed, Collection $features): ?string
+    {
+        $validator = Validator::make($typed, [
+            'name' => ['sometimes', content_locale_is_base() ? 'required' : 'nullable', 'string'],
+            'sku' => ['sometimes', 'required', 'string', 'max:190', $this->uniqueRule('sku', $member)],
+            'price' => ['sometimes', 'required', 'numeric', 'min:0', price_scale()->rule()],
+            'stock' => 'sometimes|required|integer',
+            'features' => 'sometimes|array',
+            'features.*' => 'nullable|string|max:190',
+        ]);
+
+        if ($validator->fails()) {
+            return $validator->errors()->first();
+        }
+
+        $validated = $validator->validated();
+
+        $answers = [];
+        foreach ($validated['features'] ?? [] as $featureId => $raw) {
+            $feature = $features->get((int) $featureId);
+            // A typed word is the base language's; another language only
+            // translates it, on the product's own Attributes tab.
+            if (! $feature || (! $feature->isChoiceType() && ! content_locale_is_base())) {
+                continue;
+            }
+
+            $raw = trim((string) $raw);
+            if ($raw !== '' && $feature->isChoiceType()
+                && ! (ctype_digit($raw) && $feature->values()->whereKey((int) $raw)->exists())) {
+                return __('A value chosen does not belong to :feature.', ['feature' => $feature->t('name')]);
+            }
+
+            $answers[] = [$feature, $raw];
+        }
+
+        DB::transaction(function () use ($member, $validated, $answers) {
+            $data = $this->quickColumns($member, $validated);
+            if (array_key_exists('name', $validated)) {
+                $data['name'] = put_translation($member->name, (string) $validated['name']);
+            }
+
+            foreach ($answers as [$feature, $raw]) {
+                $this->writeFeature($member, $feature, $raw);
+            }
+
+            $member->update($data);
+        });
+
+        return null;
+    }
+
+    /**
+     * The Variations tab's table drawn afresh (_variants-table). What was
+     * saved goes in the `torgash:variants-saved` event beside it, and the
+     * page closes those rows (assets/variants-table.js).
+     *
+     * @param  array<int, string>  $errors  product id => why its row was refused
+     * @param  list<int>  $saved
+     */
+    protected function variantsResponse(Product $product, array $errors = [], array $saved = [])
+    {
+        return response()
+            ->view('torgash.catalog::admin.products._variants-table', [
+                'product' => $product,
+                'variantErrors' => $errors,
+                'variantColumns' => array_map('intval', array_filter(explode(',', (string) request()->query('cols')), 'ctype_digit')),
+                'locale' => admin_content_locale(),
+            ])
+            ->header('HX-Trigger', json_encode(['torgash:variants-saved' => ['saved' => $saved]]));
     }
 
     public function setStatus(Request $request, Product $product)
@@ -341,20 +451,10 @@ class ProductsController extends Controller
     /** One row, rendered standalone for an HTMX swap — see the list's _row partial. */
     protected function rowResponse(Product $product, ?string $error = null)
     {
-        // The same save, drawn as a row of the Variations tab of the product
-        // `for` when that is where it was made (_variant-row's hx-patch).
+        // The same change, made from the table of the Variations tab of the
+        // product `for` (_variant-row's status menu).
         if (request()->query('row') === 'variant') {
-            $for = Product::find((int) request()->query('for')) ?? $product;
-            $group = app(Variations::class)->for($for, everyStatus: true);
-
-            return view('torgash.catalog::admin.products._variant-row', [
-                'variant' => $group['members']->firstWhere('id', $product->id) ?? $product->fresh(),
-                'product' => $for,
-                'variationInfo' => $group,
-                'variationAxes' => Variations::axesForTable($group['axes']),
-                'locale' => admin_content_locale(),
-                'rowError' => $error,
-            ]);
+            return $this->variantsResponse(Product::find((int) request()->query('for')) ?? $product);
         }
 
         return view('torgash.catalog::admin.products._row', ['product' => $product, 'rowError' => $error]);
@@ -498,9 +598,11 @@ class ProductsController extends Controller
         // gets exactly one chance to save it, whichever path was taken.
         hook_action('catalog.product.saved', ['product' => $product, 'request' => $request]);
 
+        // The tab Save was pressed on; the form itself checks it is one it has.
+        $tab = is_string($request->input('form_tab')) ? mb_substr($request->input('form_tab'), 0, 60) : '';
         $redirect = $request->input('after_save') === 'close'
             ? redirect()->route('admin.catalog.products.index')
-            : redirect()->route('admin.catalog.products.edit', $product);
+            : redirect()->route('admin.catalog.products.edit', [$product] + ($tab !== '' && $tab !== 'general' ? ['tab' => $tab] : []));
 
         return $rejected
             ? $redirect->with('status', $message)->withErrors(['images' => $rejected])
@@ -759,20 +861,26 @@ class ProductsController extends Controller
                 continue;
             }
 
-            $raw = $submitted[$feature->id] ?? null;
-
-            if ($raw === null || $raw === '') {
-                $product->featureAssignments()->where('feature_id', $feature->id)->delete();
-
-                continue;
-            }
-
-            $attrs = $feature->isChoiceType()
-                ? ['feature_value_id' => (int) $raw, 'value_text' => null, 'value_translations' => null]
-                : ['feature_value_id' => null, 'value_text' => (string) $raw];
-
-            $product->featureAssignments()->updateOrCreate(['feature_id' => $feature->id], $attrs);
+            $this->writeFeature($product, $feature, (string) ($submitted[$feature->id] ?? ''));
         }
+    }
+
+    /**
+     * One characteristic of a product as a form sends it: a listed value's
+     * id, a typed text, or '' — it has none any more. Deleted through the
+     * model, so whoever listens (search, the memo of the group) hears it.
+     */
+    protected function writeFeature(Product $product, Feature $feature, string $raw): void
+    {
+        if ($raw === '') {
+            $product->featureAssignments()->where('feature_id', $feature->id)->get()->each->delete();
+
+            return;
+        }
+
+        $product->featureAssignments()->updateOrCreate(['feature_id' => $feature->id], $feature->isChoiceType()
+            ? ['feature_value_id' => (int) $raw, 'value_text' => null, 'value_translations' => null]
+            : ['feature_value_id' => null, 'value_text' => $raw]);
     }
 
     /**

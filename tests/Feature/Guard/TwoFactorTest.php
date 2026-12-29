@@ -220,6 +220,18 @@ class TwoFactorTest extends TestCase
         $this->get('http://localhost/admin')->assertOk();
     }
 
+    public function test_the_bell_asking_meanwhile_is_not_where_they_were_going(): void
+    {
+        $admin = $this->admin();
+        $record = $this->armed($admin);
+        $this->actingAs($admin);
+
+        $this->get('http://localhost/admin/notifications', ['HX-Request' => 'true', 'HX-Current-URL' => 'http://localhost/admin/reviews']);
+
+        $this->post('http://localhost/two-factor', ['code' => Totp::code($record->secret)])
+            ->assertRedirect('http://localhost/admin/reviews');
+    }
+
     /**
      * A recovery code works, is spent by working, and lands the person on their
      * own security page — the only place that can answer the two things they

@@ -38,6 +38,7 @@ Route::post('products/{product}/variations', [ProductsController::class, 'addVar
 // List-screen actions (HTMX row swaps + the bulk bar). Declared before the
 // resource so none of them is swallowed by the {product} wildcard.
 Route::post('products/bulk', [ProductsController::class, 'bulk'])->name('products.bulk');
+Route::patch('products/{product}/variants', [ProductsController::class, 'updateVariants'])->name('products.variants');
 Route::patch('products/{product}/quick', [ProductsController::class, 'quickUpdate'])->name('products.quick');
 Route::patch('products/{product}/status', [ProductsController::class, 'setStatus'])->name('products.status');
 Route::resource('products', ProductsController::class)->except(['show', 'index', 'edit']);

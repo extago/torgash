@@ -65,6 +65,11 @@
 
         $tabs['seo'] = __('SEO');
 
+        // A module's tab is one to come back to as well.
+        if ($errors->isEmpty() && array_key_exists((string) request()->query('tab'), $tabs)) {
+            $initialTab = (string) request()->query('tab');
+        }
+
         // Panels start hidden in the markup except the active one, so the page
         // never flashes every tab at once before Alpine takes over.
         $panelStyle = fn (string $key) => $key === $initialTab ? '' : 'display:none';
@@ -107,6 +112,8 @@
           x-data="productForm('{{ $initialTab }}')" class="flex flex-col gap-4 w-full">
         @csrf
         @if ($product->exists) @method('PUT') @endif
+        {{-- Saving comes back to the tab it was pressed on. --}}
+        <input type="hidden" name="form_tab" value="{{ $initialTab }}" :value="tab">
         {{-- Enter in any field presses the FIRST submit button of the form; the
              actions menu (before Cancel) holds "Save and close", so without
              this one Enter would close the product. --}}
@@ -746,7 +753,7 @@
                  that hides rows without a request, and a box to bring in any
                  other by name for this edit. The save touches only what the
                  form sent (PLAN §63.9). --}}
-            <section class="card bg-base-100 border border-base-300 xl:max-w-[calc(100%-23rem)]"
+            <section class="card bg-base-100 border border-base-300" :class="beside"
                      x-data="{ featureQ: '', featureMatches(el) { const q = this.featureQ.trim().toLowerCase(); return q === '' || (el.dataset.featureName || '').includes(q); } }">
               <div class="card-body gap-4">
                 <div class="flex flex-wrap items-start gap-3">
@@ -808,7 +815,7 @@
               </div>
             </section>
 
-            <section class="card bg-base-100 border border-base-300 min-w-0 xl:max-w-[calc(100%-23rem)]"><div class="card-body gap-4">
+            <section class="card bg-base-100 border border-base-300 min-w-0" :class="beside"><div class="card-body gap-4">
             <div>
                 <h3 class="font-semibold">{{ __('Individual attributes') }}</h3>
                 <div class="text-xs opacity-50 mb-2">
@@ -1082,129 +1089,73 @@
                 ? app(\Torgash\Catalog\Support\Variations::class)->for($product, everyStatus: true)
                 : null;
             $variationMembers = $variationInfo['members'] ?? collect();
-            $variationAxes = $variationInfo['axes'] ?? [];
-            $variationDuplicates = $variationInfo['duplicates'] ?? [];
+            $variationAxes = $variationInfo['axes'] ?? []; // the "Add variation" dialog's
             $hasVariationFeatures = \Torgash\Catalog\Models\Feature::where('purpose', \Torgash\Catalog\Models\Feature::PURPOSE_VARIATION)->exists();
         @endphp
-        <div x-show="shows('variations')" style="{{ $panelStyle('variations') }}" class="flex flex-col gap-4 xl:max-w-[calc(100%-23rem)]">
+        <div x-show="shows('variations')" style="{{ $panelStyle('variations') }}" class="flex flex-col gap-4" :class="beside">
             <h2 class="text-lg font-semibold pt-2" x-show="view === 'all'" x-cloak>{{ __('Variations') }}</h2>
 
             <section class="card bg-base-100 border border-base-300"><div class="card-body gap-3">
                 <h3 class="font-semibold">{{ __('Variation group') }}</h3>
-                <input name="variation_group" value="{{ old('variation_group', $product->variation_group) }}" class="input input-bordered w-full md:max-w-md font-mono"
-                       aria-label="{{ __('Variation group') }}" placeholder="iphone-17-pro-max">
-                <div class="text-xs opacity-60">{{ __('e.g. iphone-17-pro-max — same value links products as colour/size options of each other.') }}</div>
-                <div class="text-xs opacity-60">
-                    {!! __('They are told apart by the characteristics whose purpose is "Variation axis" (set in :link) — only those, and only the ones that differ inside the group.', [
-                        'link' => '<a href="'.route('admin.catalog.features.index').'" class="link">'.e(__('Features')).'</a>',
-                    ]) !!}
+                <div class="grid lg:grid-cols-2 gap-x-8 gap-y-3 items-start">
+                    <div class="flex flex-col gap-3">
+                        <fieldset class="fieldset p-0"><legend class="fieldset-legend">{{ __('Code of the group') }}</legend>
+                            <input name="variation_group" value="{{ old('variation_group', $product->variation_group) }}" class="input input-bordered w-full font-mono"
+                               aria-label="{{ __('Variation group') }}" placeholder="iphone-17-pro-max">
+                        </fieldset>
+                        <div class="text-xs opacity-60">{{ __('e.g. iphone-17-pro-max — same value links products as colour/size options of each other.') }}</div>
+                        <div class="text-xs opacity-60">
+                            {!! __('They are told apart by the characteristics whose purpose is "Variation axis" (set in :link) — only those, and only the ones that differ inside the group.', [
+                                'link' => '<a href="'.route('admin.catalog.features.index').'" class="link">'.e(__('Features')).'</a>',
+                            ]) !!}
+                        </div>
+                    </div>
+
+                    {{-- Product::contentFrom(): what an empty field of THIS product
+                             shows. Only the group's own members; read, never copied. --}}
+                        @if ($variationMembers->count() > 1)
+                            <fieldset class="fieldset p-0"><legend class="fieldset-legend">{{ __('Takes its content from') }}</legend>
+                                <select name="content_source_id" class="select w-full">
+                                    <option value="">{{ __('Automatically: a product of the same card with photos') }}</option>
+                                    @foreach ($variationMembers as $sourceMember)
+                                        @continue($sourceMember->id === $product->id)
+                                        <option value="{{ $sourceMember->id }}" @selected((int) old('content_source_id', $product->content_source_id) === $sourceMember->id)>{{ $sourceMember->sku }} — {{ $sourceMember->t('name') }}</option>
+                                    @endforeach
+                                </select>
+                                <p class="label whitespace-normal">{{ __("Photos, description, short description and characteristics this product has none of are shown from that one. Nothing is copied: whatever you fill in here is this product's own and wins; the code, external id, price, stock and weight are always its own.") }}</p>
+                            </fieldset>
+                        @endif
                 </div>
+
                 @unless ($hasVariationFeatures)
                     <div class="alert alert-warning text-sm py-2">
                         <x-icon name="triangle-alert" size="sm" />
                         <span>{{ __('No characteristic is marked as a variation axis yet, so no group can be switched on the storefront.') }}</span>
                     </div>
                 @endunless
-
-                {{-- Product::contentFrom(): what an empty field of THIS product
-                     shows. Only the group's own members; read, never copied. --}}
-                @if ($variationMembers->count() > 1)
-                    <fieldset class="fieldset p-0 md:max-w-md"><legend class="fieldset-legend">{{ __('Takes its content from') }}</legend>
-                        <select name="content_source_id" class="select w-full">
-                            <option value="">{{ __('Automatically: a product of the same card with photos') }}</option>
-                            @foreach ($variationMembers as $sourceMember)
-                                @continue($sourceMember->id === $product->id)
-                                <option value="{{ $sourceMember->id }}" @selected((int) old('content_source_id', $product->content_source_id) === $sourceMember->id)>{{ $sourceMember->sku }} — {{ $sourceMember->t('name') }}</option>
-                            @endforeach
-                        </select>
-                        <p class="label whitespace-normal">{{ __("Photos, description, short description and characteristics this product has none of are shown from that one. Nothing is copied: whatever you fill in here is this product's own and wins; the code, external id, price, stock and weight are always its own.") }}</p>
-                    </fieldset>
-                @endif
             </div></section>
 
-            {{-- The group as a table, one member per row (_variant-row: the
-                 list's quick edit of SKU, price, stock and status, in place).
-                 Rows stand by CARD — the sizes of one colour together, a
-                 heading naming the card — when an axis is chosen on a card;
-                 the axes that make cards come first. A member's own card is
-                 tinted, the member itself more. --}}
-            @php
-                $variationAxes = \Torgash\Catalog\Support\Variations::axesForTable($variationAxes);
-                $variationRows = $variationInfo ? \Torgash\Catalog\Support\Variations::tableRows($variationInfo, $variationAxes) : [];
-                $variationByCard = $variationAxes !== []
-                    && collect($variationAxes)->contains(fn ($axis) => $axis['feature']->variation_role === \Torgash\Catalog\Models\Feature::ROLE_CHOICE)
-                    && collect($variationAxes)->contains(fn ($axis) => $axis['feature']->variation_role !== \Torgash\Catalog\Models\Feature::ROLE_CHOICE);
-                $variationAddable = $product->exists && $product->variation_group && $hasVariationFeatures;
-            @endphp
+            @php $variationAddable = $product->exists && $product->variation_group && $hasVariationFeatures; @endphp
             @if ($errors->has('variations'))
                 <div class="alert alert-error text-sm py-2">
                     <x-icon name="triangle-alert" size="sm" />
                     <span>{{ $errors->first('variations') }}</span>
                 </div>
             @endif
+            {{-- The group as a table edited in place: _variants-table is what
+                 HTMX swaps, the section around it stays and remembers which
+                 rows are open and how the table is sorted
+                 (assets/variants-table.js). --}}
             @if ($variationMembers->count() > 1)
-                <section class="card bg-base-100 border border-base-300"><div class="card-body gap-3">
-                    <div class="flex items-center justify-between gap-3 flex-wrap">
-                        <h3 class="font-semibold">{{ __('Products in this group') }} <span class="opacity-50 font-normal">{{ $variationMembers->count() }}</span></h3>
-                        <div class="flex items-center gap-2 flex-wrap">
-                            @if ($variationAxes === [])
-                                <span class="text-xs text-warning">{{ __('No variation axis differs between them, so the storefront has nothing to switch.') }}</span>
-                            @endif
-                            <a href="{{ route('admin.catalog.products.index', ['q' => $product->variation_group]) }}" class="btn btn-ghost btn-sm gap-1.5" title="{{ __('The whole group in the products list — tick them there to change prices by a percent at once.') }}">
-                                <x-icon name="list" size="sm" /> {{ __('In the list') }}
-                            </a>
-                            @can('catalog.manage')
-                                @if ($variationAddable)
-                                    <button type="button" class="btn btn-primary btn-sm gap-1.5" x-on:click="document.getElementById('product-add-variations').showModal()">
-                                        <x-icon name="plus" size="sm" /> {{ __('Add variation') }}
-                                    </button>
-                                @endif
-                            @endcan
-                        </div>
-                    </div>
-                    <div class="overflow-x-auto -mx-2">
-                        <table class="table table-sm">
-                            <thead>
-                                <tr>
-                                    <th class="w-12"></th>
-                                    <th>{{ __('Name') }}</th>
-                                    <th>SKU</th>
-                                    @foreach ($variationAxes as $axis)
-                                        {{-- The values' order (what the picker shows first) is the characteristic's own: set it there. --}}
-                                        <th><a href="{{ route('admin.catalog.features.edit', $axis['feature']) }}" class="link link-hover" title="{{ __('The order of the values in the picker is set on the characteristic.') }}">{{ $axis['feature']->t('name', $locale) }}</a></th>
-                                    @endforeach
-                                    <th class="text-end">{{ __('Price') }}</th>
-                                    <th class="text-end">{{ __('Stock') }}</th>
-                                    <th>{{ __('Status') }}</th>
-                                    <th></th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @php $lastCard = null; @endphp
-                                @foreach ($variationRows as $variationRow)
-                                    @if ($variationByCard && $variationRow['card'] !== $lastCard)
-                                        @php $lastCard = $variationRow['card']; @endphp
-                                        <tr class="variant-card-heading">
-                                            <td colspan="{{ 7 + count($variationAxes) }}" class="pt-3 pb-1 text-xs font-semibold uppercase tracking-wide opacity-60">
-                                                {{ $variationRow['cardLabel'] !== '' ? $variationRow['cardLabel'] : '—' }}
-                                            </td>
-                                        </tr>
-                                    @endif
-                                    @include('torgash.catalog::admin.products._variant-row', [
-                                        'variant' => $variationRow['product'],
-                                        'rowError' => null,
-                                    ])
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-                    <p class="text-xs opacity-60">
-                        {{ __('A hidden or disabled product stays in the group here but is not offered on the storefront.') }}
-                        @can('catalog.manage')
-                            {{ __('Click a row to change its SKU, price or stock in place; the status switches from its badge.') }}
-                        @endcan
-                    </p>
-                </div></section>
+                <section class="card bg-base-100 border border-base-300"
+                         x-data="variantsTable({ url: @js(route('admin.catalog.products.variants', $product)), own: {{ $product->id }} })"
+                         x-on:keydown.escape="cancelAt($event)">
+                    @include('torgash.catalog::admin.products._variants-table', [
+                        'variationInfo' => $variationInfo,
+                        'variantErrors' => [],
+                        'variantColumns' => [],
+                    ])
+                </section>
             @elseif ($product->variation_group)
                 <div class="flex items-center gap-3 flex-wrap">
                     <div class="text-sm opacity-60">{{ __('No other product carries this group yet: give another product the same word and they become variations of each other.') }}</div>
@@ -1220,13 +1171,13 @@
         </div>
 
         {{-- ── SEO ───────────────────────────────────────────────────────── --}}
-        <div x-show="shows('seo')" style="{{ $panelStyle('seo') }}" class="xl:max-w-[calc(100%-23rem)]">
+        <div x-show="shows('seo')" style="{{ $panelStyle('seo') }}" :class="beside">
             <x-seo.fields :record="$product" picture
                           :url-preview="$product->slug ? url('/product/'.$product->slug) : null" />
         </div>
 
         {{-- ── Related ───────────────────────────────────────────────────── --}}
-        <div x-show="shows('related')" style="{{ $panelStyle('related') }}" class="card bg-base-100 border border-base-300 xl:max-w-[calc(100%-23rem)]">
+        <div x-show="shows('related')" style="{{ $panelStyle('related') }}" class="card bg-base-100 border border-base-300" :class="beside">
             <div class="card-body gap-3">
                 <div>
                     <h3 class="font-semibold">{{ __('Related products') }}</h3>
@@ -1253,14 +1204,14 @@
 
         {{-- ── A module's own tabs ───────────────────────────────────────── --}}
         @foreach ($moduleTabs as $moduleTab)
-            <div x-show="shows('{{ $moduleTab['key'] }}')" style="{{ $panelStyle($moduleTab['key']) }}" class="flex flex-col gap-4 xl:max-w-[calc(100%-23rem)]">
+            <div x-show="shows('{{ $moduleTab['key'] }}')" style="{{ $panelStyle($moduleTab['key']) }}" class="flex flex-col gap-4" :class="beside">
                 <h2 class="text-lg font-semibold pt-2" x-show="view === 'all'" x-cloak>{{ $moduleTab['label'] ?? $moduleTab['key'] }}</h2>
                 {!! $moduleTab['html'] !!}
             </div>
         @endforeach
 
         @if ($moduleSections !== [])
-            <div x-show="shows('modules')" style="{{ $panelStyle('modules') }}" class="flex flex-col gap-4 xl:max-w-[calc(100%-23rem)]">
+            <div x-show="shows('modules')" style="{{ $panelStyle('modules') }}" class="flex flex-col gap-4" :class="beside">
                 <h2 class="text-lg font-semibold pt-2" x-show="view === 'all'" x-cloak>{{ __('Modules') }}</h2>
                 @foreach ($moduleSections as $moduleSection)
                     <section class="flex flex-col gap-2" data-module-section="{{ $moduleSection['key'] }}">
@@ -1284,20 +1235,18 @@
         <form id="product-popularity-clear" method="POST" action="{{ route('admin.catalog.products.popularity.clear', $product) }}" class="hidden">
             @csrf
         </form>
-        {{-- The Variations tab's in-place fields belong to these forms, one
-             per row, not to the product's, so saving the product never sends
-             them; none is ever submitted itself (Enter in a row saves the
-             row through HTMX). One per row, not one for all: HTMX sends the
-             button's form's elements (_variant-row). --}}
-        @foreach ($variationRows ?? [] as $variationRow)
-            <form id="variant-quick-{{ $variationRow['product']->id }}" x-data x-on:submit.prevent class="hidden"></form>
-        @endforeach
+        {{-- The in-place fields of the Variations tab's table belong to this
+             form, not to the product's, so saving the product never sends
+             them. Never submitted itself: a row is gathered and saved by
+             variants-table.js. --}}
+        <form id="variant-quick" x-data x-on:submit.prevent class="hidden"></form>
         @if ($variationAddable ?? false)
             @include('torgash.catalog::admin.products._add-variations')
         @endif
     @endif
 
     @push('scripts')
+        <script nonce="{{ csp_nonce() }}" src="{{ module_asset('torgash.catalog', 'variants-table.js') }}"></script>
         <script nonce="{{ csp_nonce() }}">
             document.addEventListener('alpine:init', () => {
                 Alpine.data('productForm', (initialTab) => ({
@@ -1314,6 +1263,13 @@
                     setView(view) {
                         this.view = view;
                         try { localStorage.setItem('torgash-product-form-view', view); } catch (e) {}
+                    },
+
+                    // On one page every section keeps to the General tab's
+                    // left column, so the page has one edge; a tab of its own
+                    // has nothing beside it and takes the whole width.
+                    get beside() {
+                        return this.view === 'all' ? 'xl:max-w-[calc(100%-23rem)]' : '';
                     },
 
                     shows(panel) {

@@ -52,9 +52,15 @@ class DashboardController extends Controller
         return redirect()->route('admin.dashboard')->with('status', __('Dashboard saved.'));
     }
 
-    /** The top bar's bell, redrawn every minute (App\Core\Admin\AdminNotifications). */
-    public function notifications()
+    /** The top bar's bell, redrawn every minute (App\Core\Admin\AdminNotifications).
+     * A piece of the page, not a page: whoever opens its address is
+     * taken to the dashboard (sessions from before RememberPages still hold it). */
+    public function notifications(Request $request)
     {
+        if (! $request->hasHeader('HX-Request')) {
+            return redirect()->route('admin.dashboard');
+        }
+
         return view('admin.partials.notifications');
     }
 }

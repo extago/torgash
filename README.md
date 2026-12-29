@@ -87,17 +87,7 @@ Debian with FrankenPHP, PostgreSQL 18 and Valkey, and the bugs it finds go
 straight back into the engine. Every release is installed on a copy of a
 shop before it is published.
 
-## Built with Claude
-
-Torgash was designed and written by its author in close collaboration with
-[Claude](https://claude.com/claude-code) from [Anthropic](https://www.anthropic.com).
-That covered roughly six hundred commits: architecture debates, digging
-through how other shops do it, hunting N+1 queries, Blade parser traps
-(`docs/LESSONS.md` has the scars), and the server it now runs on. The author
-decided what to build and had the last word on every decision; Claude did a
-great deal of the typing, the checking and the measuring.
-
-Thank you, Anthropic, for building a collaborator worth arguing with. 🛒
+Neural networks such as Claude and Gemini were used in making the engine.
 
 ## License
 

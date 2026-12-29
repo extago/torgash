@@ -44,8 +44,19 @@ class AdminChromeTest extends TestCase
         $product = Product::create(['sku' => 'CHROME-2', 'name' => ['en' => 'Chrome'], 'slug' => 'chrome-2', 'price' => 100, 'stock' => 1, 'status' => 'active']);
         Review::create(['product_id' => $product->id, 'user_id' => auth()->id(), 'author_name' => 'A', 'rating' => 5, 'body' => 'Fine', 'status' => Review::PENDING]);
 
-        $this->get('http://localhost/admin/notifications')
+        $this->get('http://localhost/admin/notifications', ['HX-Request' => 'true'])
             ->assertOk()
             ->assertSee(__('Reviews to moderate'));
+    }
+
+    public function test_the_bell_is_never_the_page_one_comes_back_to(): void
+    {
+        $this->get('http://localhost/admin/reviews')->assertOk();
+        $this->get('http://localhost/admin/notifications', ['HX-Request' => 'true'])
+            ->assertOk()
+            ->assertSessionHas('_previous.url', 'http://localhost/admin/reviews');
+
+        // Opened as a page, by an address remembered earlier.
+        $this->get('http://localhost/admin/notifications')->assertRedirect(route('admin.dashboard'));
     }
 }

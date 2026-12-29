@@ -239,6 +239,34 @@ class Variations
     }
 
     /**
+     * for()'s axes plus the variation characteristics asked for by id that
+     * no longer differ in the group. The admin's table asks for the columns
+     * it was showing: give the last red product black and "Colour" stops
+     * being an axis — with its column gone at once, there would be nowhere
+     * to put it right.
+     *
+     * @param  array  $group  from for()
+     * @param  list<int>  $featureIds
+     * @return list<array{feature: Feature, options: list<array>}>
+     */
+    public static function withColumns(array $group, array $featureIds): array
+    {
+        $missing = array_diff($featureIds, array_map(fn (array $axis) => $axis['feature']->id, $group['axes']));
+        if ($missing === []) {
+            return $group['axes'];
+        }
+
+        $kept = Feature::query()->where('purpose', Feature::PURPOSE_VARIATION)->whereKey($missing)->get()
+            ->map(fn (Feature $feature) => [
+                'feature' => $feature,
+                'options' => collect($group['values'])->pluck($feature->id)->filter()->unique('key')->sortBy('sort')->values()->all(),
+            ])->all();
+
+        return collect([...$group['axes'], ...$kept])
+            ->sortBy(fn (array $axis) => [$axis['feature']->sort, $axis['feature']->id])->values()->all();
+    }
+
+    /**
      * The axes as the admin's table lists them: the ones whose values make
      * cards in the catalogue first (Colour), then the ones chosen on a card
      * (Size) — so the rows group by card. Within a kind, the storefront's

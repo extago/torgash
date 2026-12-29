@@ -301,7 +301,8 @@ this file is the reasoning. Read it before changing anything it covers.
   stands, not its type's settings, so every type has it): `page` (the page's
   width, what every block had), `band` (background across the screen, content
   the page's width) or `full` (edge to edge — a slider across the screen);
-  a background from the theme's tones or a real #hex; room above and below.
+  a background from the theme's tones or a real #hex; room `above` and `below`, each its own (a band saved with the
+  one `space` of before 0.5.24 reads as both).
   Blocks drawn together (a row, tabs) stand in ONE band — the first block's,
   drawn or not. It is set on the ZONE screen (a line over each row or block in
   a `wide` zone, a window, `PATCH admin.blocks.section` for the group's first

@@ -7,7 +7,7 @@
     distinctively on purpose: an included view inherits the caller's scope.
 --}}
 @php
-    $sectionNow = \Torgash\Blocks\Section::accept((array) ($sectionLead->section ?? [])) ?? ['width' => 'page', 'background' => '', 'colour' => null, 'space' => 'none'];
+    $sectionNow = \Torgash\Blocks\Section::accept((array) ($sectionLead->section ?? [])) ?? ['width' => 'page', 'background' => '', 'colour' => null, 'above' => 'none', 'below' => 'none'];
     $sectionLabels = \Torgash\Blocks\Section::labels();
 @endphp
 <form method="POST" action="{{ route('admin.blocks.section', $sectionLead) }}" class="flex flex-col gap-3"
@@ -33,11 +33,18 @@
         <input name="section[colour]" x-model="colour" maxlength="7" class="input input-bordered w-32 font-mono">
     </div>
     <fieldset class="fieldset p-0"><legend class="fieldset-legend">{{ __('Room above and below') }}</legend>
-        <select name="section[space]" class="select select-bordered w-full">
-            @foreach ($sectionLabels['space'] as $sectionKey => $sectionLabel)
-                <option value="{{ $sectionKey }}" @selected($sectionNow['space'] === $sectionKey)>{{ $sectionLabel }}</option>
+        <div class="grid grid-cols-2 gap-3">
+            @foreach (['above' => __('Above'), 'below' => __('Below')] as $sectionSide => $sectionSideLabel)
+                <label class="flex flex-col gap-1">
+                    <span class="text-xs opacity-60">{{ $sectionSideLabel }}</span>
+                    <select name="section[{{ $sectionSide }}]" class="select select-bordered w-full">
+                        @foreach ($sectionLabels['space'] as $sectionKey => $sectionLabel)
+                            <option value="{{ $sectionKey }}" @selected($sectionNow[$sectionSide] === $sectionKey)>{{ $sectionLabel }}</option>
+                        @endforeach
+                    </select>
+                </label>
             @endforeach
-        </select>
+        </div>
     </fieldset>
     <fieldset class="fieldset p-0"><legend class="fieldset-legend">{{ __('CSS class') }}</legend>
         <input name="section[class]" value="{{ $sectionNow['class'] ?? '' }}" maxlength="{{ \Torgash\Blocks\CssClasses::MAX }}"

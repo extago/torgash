@@ -231,6 +231,14 @@ and under a finger".
   stood 5px past the card. The box around cards is `overflow-x: clip`: a
   finger's invisible ring reaches past the last badge, and a box that may
   scroll scrolled those 6px.
+- **A long table's head stays on screen** with `admin-sticky-head` on its
+  `overflow-x-auto` box, and its row buttons at the far edge with
+  `admin-sticky-actions` (the Variations tab, 2026-12-29). Where the table
+  fits, the box is no scroll box and the head sticks to the page under the
+  form bar (`--admin-head-top`, measured by admin-scroll.js); where it
+  scrolls sideways, sticky would hold to the box, so the script moves the
+  head. A head that sorts is a `button.admin-sort` and `aria-sort` on its
+  `<th>`.
 - **Moderation on a phone is buttons, not a menu behind a badge**: a
   review that is waiting shows Publish and Reject (`md:hidden`) inside the
   element HTMX swaps, so they go with the waiting (`torgash.reviews`'s
@@ -322,3 +330,9 @@ life of the worker.
   value equal to the file's is no row.
 - **Not for content.** What the shop types (a product's name, a page) is
   translatable jsonb on its row; this is only for the engine's own words.
+- **A piece of a page is never "the previous page"**: the session start is
+  `App\Core\Http\RememberPages`, which leaves HTMX's requests out of
+  `_previous` (a boosted link and a history restore are pages). The bell,
+  polled every minute, used to be where a `back()` without a Referer led.
+  Whatever keeps an address to return to asks `RememberPages::isFragment()`
+  and takes `HX-Current-URL` instead.

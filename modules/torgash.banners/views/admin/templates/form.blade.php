@@ -17,7 +17,7 @@
             'type' => $field['type'],
             'label' => $field['label'],
             'help' => $field['help'],
-            'default' => is_bool($field['default']) ? ($field['default'] ? '1' : '') : (string) $field['default'],
+            'default' => is_bool($field['default']) ? ($field['default'] ? '1' : '') : (is_array($field['default']) ? '' : (string) $field['default']),
             'options' => collect($field['options'])->map(fn ($option) => $option['value'].($option['label'] !== $option['value'] ? ' | '.$option['label'] : ''))->implode("\n"),
             'on' => $field['on'],
             'fallback' => $field['fallback'] ?? '',

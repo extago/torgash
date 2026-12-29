@@ -454,7 +454,11 @@ class BannersTest extends TestCase
         $this->assertSame($template->html, Template::query()->where('key', 'promo-card-2')->sole()->html);
 
         $this->get('http://localhost/admin/banners/templates')->assertOk()->assertSee('Promo card');
-        $this->get('http://localhost/admin/banners/templates/'.$template->id.'/edit')->assertOk();
+
+        // Every one of them opens, whatever its fields' defaults are (a list of links has a list).
+        foreach (Template::query()->pluck('id') as $id) {
+            $this->get('http://localhost/admin/banners/templates/'.$id.'/edit')->assertOk();
+        }
     }
 
     public function test_a_preset_is_put_back_and_a_template_in_use_is_not_deleted(): void

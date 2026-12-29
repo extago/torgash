@@ -26,6 +26,11 @@ class LoadingSkeletonTest extends TestCase
         $this->assertStringContainsString('id="listing-skeleton" class="torgash-skeleton-when-busy', $first);
         $this->assertSame(2, substr_count(substr($first, strpos($first, 'id="listing-skeleton"'), 4000), 'skeleton aspect-square'), 'two more are coming, two shapes');
 
+        // The list's rows and what is coming stand in one panel.
+        $list = $this->get('http://localhost/catalog?view=list')->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('~rounded-box overflow-hidden">\s*<div class="divide-y divide-base-300" data-grid-cards>~', $list);
+        $this->assertStringContainsString('torgash-skeleton-when-busy border-t', $list);
+
         $last = $this->get('http://localhost/catalog?page=2')->assertOk()->getContent();
         $this->assertStringNotContainsString('listing-skeleton', $last);
     }
